@@ -1,6 +1,5 @@
 ---
 import logo from "@extension-assets/logo.png";
-import heroPreview from "@wiki-images/view-packages.png";
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import { SITE_LINKS } from "../lib/docs";
@@ -15,7 +14,9 @@ interface Props {
 const { title, description, canonicalPath = Astro.url.pathname } = Astro.props;
 const siteOrigin = Astro.site ?? new URL(SITE_LINKS.siteUrl);
 const canonicalUrl = new URL(canonicalPath, siteOrigin).toString();
-const ogImageUrl = new URL(heroPreview.src, siteOrigin).toString();
+const ogImageUrl = new URL("/social-preview.png", siteOrigin).toString();
+const ogImageAlt =
+  "NuGet Manager for VS Code — Rider-inspired NuGet UI, NativeAOT NuGet.Client backend, and PowerShell Package Manager Console";
 ---
 
 <!doctype html>
@@ -34,11 +35,16 @@ const ogImageUrl = new URL(heroPreview.src, siteOrigin).toString();
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content={ogImageAlt} />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
 
     <script is:inline>
       (() => {
