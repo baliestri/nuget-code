@@ -96,6 +96,32 @@ describe("createBackendHandler", () => {
 
     expect(error).toMatchObject({ kind });
   });
+
+  it("tracks mutating operations for the status bar, and leaves read methods untracked", async () => {
+    const { api } = fakeApi();
+    const tracked: { title: string; cancellable: boolean }[] = [];
+    const handler = createBackendHandler(api, (title, cancellable, run) => {
+      tracked.push({ title, cancellable });
+      return run();
+    });
+
+    await handler("installedPackages", {});
+    await handler("installPackage", {});
+    await handler("updatePackages", {});
+    await handler("removePackage", {});
+    await handler("restore", {});
+    await handler("addSource", {});
+    await handler("clearFolders", {});
+
+    expect(tracked).toEqual([
+      { title: "Installing", cancellable: true },
+      { title: "Updating", cancellable: true },
+      { title: "Removing", cancellable: true },
+      { title: "Restoring", cancellable: true },
+      { title: "Updating sources", cancellable: false },
+      { title: "Clearing caches", cancellable: false }
+    ]);
+  });
 });
 
 describe("createHostHandler", () => {

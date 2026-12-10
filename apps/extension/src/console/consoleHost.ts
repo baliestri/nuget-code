@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { ConsoleProject } from "@nuget-code/console-protocol";
 import * as vscode from "vscode";
 import type { BackendSession } from "../backendSession";
+import type { OperationTrack } from "../operationTracker";
 import { Commands } from "../statusBar";
 import { createConsoleHandlers } from "./consoleHandlers";
 import { startConsoleServer, type RunningConsoleServer } from "./consoleServer";
@@ -33,7 +34,8 @@ export interface ConsoleLog {
 export function registerConsole(
   context: vscode.ExtensionContext,
   session: BackendSession,
-  log: ConsoleLog
+  log: ConsoleLog,
+  track?: OperationTrack
 ): vscode.Disposable[] {
   const folder = join(context.extensionPath, "console");
   const manifest = join(folder, "NuGetCode.psd1");
@@ -84,7 +86,8 @@ export function registerConsole(
             pmc.focus();
             return picked;
           },
-          platform: process.platform
+          platform: process.platform,
+          ...(track === undefined ? {} : { track })
         })
       );
       return server;

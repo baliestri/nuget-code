@@ -1,6 +1,7 @@
 import { BackendRestartedError, BackendStoppedError, ResponseError, type BackendApi } from "@nuget-code/backend-client";
 import { ConsoleError, ConsoleErrorCodes, type ConsoleProject } from "@nuget-code/console-protocol";
 import type { OperationProgressParams, OperationResult, ProjectInfo } from "@nuget-code/protocol";
+import type { OperationTrack } from "../operationTracker";
 import type { ConsoleHandlers } from "./consoleServer";
 
 /** What the console's requests need from the extension. */
@@ -27,6 +28,8 @@ export interface ConsoleHandlerDeps {
   pickProject(projects: readonly ConsoleProject[], current: string | undefined): Promise<string | undefined>;
   /** `process.platform`: decides how paths are compared. */
   platform: string;
+  /** Reports running package operations to the editor's status bar. */
+  track?: OperationTrack;
 }
 
 /** Each request of the console, answered by the backend or by the editor. */
@@ -72,12 +75,14 @@ export function createConsoleHandlers(deps: ConsoleHandlerDeps): ConsoleHandlers
 
   /** A change of packages: the steps the backend announces while it runs are passed on. */
   const change = async (
+    title: string,
     progress: (step: OperationProgressParams) => void,
     run: () => Promise<OperationResult>
   ): Promise<OperationResult> => {
     const listening = api.onOperationProgress(progress);
+    const execute = (): Promise<OperationResult> => ask(run);
     try {
-      return await ask(run);
+      return await (deps.track === undefined ? execute() : deps.track(title, true, execute));
     } finally {
       listening.dispose();
     }
@@ -102,16 +107,16 @@ export function createConsoleHandlers(deps: ConsoleHandlerDeps): ConsoleHandlers
         return api.planPackages({ changes });
       }),
     install: (params, progress) =>
-      change(progress, () => api.installPackage({ ...params, projects: known(params.projects) })),
+      change("Installing", progress, () => api.installPackage({ ...params, projects: known(params.projects) })),
     update: (params, progress) =>
-      change(progress, () => {
+      change("Updating", progress, () => {
         const changes = params.changes.map((item) => ({ ...item, projects: known(item.projects) }));
         return api.updatePackages({ changes });
       }),
     remove: (params, progress) =>
-      change(progress, () => api.removePackage({ ...params, projects: known(params.projects) })),
+      change("Removing", progress, () => api.removePackage({ ...params, projects: known(params.projects) })),
     restore: (params, progress) =>
-      change(progress, () =>
+      change("Restoring", progress, () =>
         api.restore(
           params.projects === undefined
             ? { force: params.force }

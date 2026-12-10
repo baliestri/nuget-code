@@ -2,11 +2,16 @@ import * as vscode from "vscode";
 import type { BackendSession } from "./backendSession";
 import type { CredentialStore } from "./credentialStore";
 import type { LogChannel } from "./logChannel";
+import type { OperationTracker } from "./operationTracker";
 import { summarizeRestore } from "./restoreSummary";
 import { Commands } from "./statusBar";
 
-/** `NuGet: Restore`: restores the open solution, with a notification that can cancel it. */
-export async function restoreCommand(session: BackendSession, log: LogChannel): Promise<void> {
+/** `NuGet: Restore`: restores the open solution, reporting progress in the status bar. */
+export async function restoreCommand(
+  session: BackendSession,
+  log: LogChannel,
+  tracker: OperationTracker
+): Promise<void> {
   if (session.state !== "ready" || session.solution.kind !== "open") {
     const choice = await vscode.window.showInformationMessage("NuGet: select a solution first.", "Select Solution");
     if (choice === "Select Solution") {
@@ -17,14 +22,7 @@ export async function restoreCommand(session: BackendSession, log: LogChannel): 
   }
 
   try {
-    const result = await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: "NuGet: restoring packages…", cancellable: true },
-      (_progress, token) => {
-        // The restore still answers after this, with its projects marked as cancelled.
-        token.onCancellationRequested(() => void session.api.cancelOperation().catch(() => {}));
-        return session.api.restore({ force: false });
-      }
-    );
+    const result = await tracker.track("Restoring", true, () => session.api.restore({ force: false }));
     const summary = summarizeRestore(result);
     if (summary.kind === "succeeded") {
       vscode.window.setStatusBarMessage("NuGet: restore finished", 4000);
@@ -35,6 +33,25 @@ export async function restoreCommand(session: BackendSession, log: LogChannel): 
     const message = error instanceof Error ? error.message : String(error);
     log.host("error", `Restore failed: ${message}`);
     await offerLog(log, `NuGet: the restore could not run. ${message}`);
+  }
+}
+
+/** `NuGet: Cancel Operation`: asks the backend to cancel the operation that is running. */
+export async function cancelOperationCommand(
+  session: BackendSession,
+  log: LogChannel,
+  tracker: OperationTracker
+): Promise<void> {
+  if (session.state !== "ready" || tracker.current?.cancellable !== true) {
+    return;
+  }
+
+  tracker.markCancelling();
+  try {
+    await session.api.cancelOperation();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    log.host("error", `Could not cancel the operation: ${message}`);
   }
 }
 

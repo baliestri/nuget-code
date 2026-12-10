@@ -80,6 +80,11 @@
         "category": "NuGet"
       },
       {
+        "command": "nuget.cancelOperation",
+        "title": "Cancel Operation",
+        "category": "NuGet"
+      },
+      {
         "command": "nuget.clearCredentials",
         "title": "Clear Saved Credentials",
         "category": "NuGet"
