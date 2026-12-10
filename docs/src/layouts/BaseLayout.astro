@@ -1,0 +1,60 @@
+---
+import logo from "@extension-assets/logo.png";
+import heroPreview from "@wiki-images/view-packages.png";
+import SiteFooter from "../components/SiteFooter.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import { SITE_LINKS } from "../lib/docs";
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+}
+
+const { title, description, canonicalPath = Astro.url.pathname } = Astro.props;
+const siteOrigin = Astro.site ?? new URL(SITE_LINKS.siteUrl);
+const canonicalUrl = new URL(canonicalPath, siteOrigin).toString();
+const ogImageUrl = new URL(heroPreview.src, siteOrigin).toString();
+---
+
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/png" href={logo.src} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NuGet Manager for VS Code" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    <script is:inline>
+      (() => {
+        const key = "nuget-docs-theme";
+        const stored = localStorage.getItem(key);
+        const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
+        const theme = stored === "light" || stored === "dark" ? stored : prefersLight ? "light" : "dark";
+        document.documentElement.classList.toggle("dark", theme === "dark");
+      })();
+    </script>
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <SiteHeader />
+    <div class="flex-1">
+      <slot />
+    </div>
+    <SiteFooter />
+  </body>
+</html>

@@ -1,0 +1,353 @@
+---
+import type { MarkdownHeading } from "astro";
+import { DOC_REGISTRY, SITE_LINKS, type DocMeta } from "../lib/docs";
+import BaseLayout from "./BaseLayout.astro";
+
+interface Props {
+  meta: DocMeta;
+  headings: MarkdownHeading[];
+  prev?: DocMeta | undefined;
+  next?: DocMeta | undefined;
+}
+
+const { meta, headings, prev, next } = Astro.props;
+const tocHeadings = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+const guides = DOC_REGISTRY.filter((doc) => doc.category === "Guide");
+const references = DOC_REGISTRY.filter((doc) => doc.category === "Reference");
+const githubEditUrl = `${SITE_LINKS.github}/blob/main/wiki/${meta.slug}.md`;
+---
+
+<BaseLayout
+  title={`${meta.title} — NuGet Manager for VS Code`}
+  description={meta.description}
+  canonicalPath={`/docs/${meta.slug}`}
+>
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="border-b border-[var(--border-subtle)] py-3 lg:hidden">
+      <button
+        type="button"
+        data-docs-sidebar-toggle
+        aria-expanded="false"
+        aria-controls="docs-sidebar-mobile"
+        class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--fg-primary)]"
+      >
+        <svg
+          class="h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="M4 6h16M4 12h16M4 18h10"></path>
+        </svg>
+        Documentation menu
+      </button>
+      <nav id="docs-sidebar-mobile" aria-label="Documentation" class="mt-3 hidden space-y-4 pb-2 text-sm">
+        <div>
+          <p class="mb-1.5 text-xs font-semibold tracking-wider text-[var(--fg-subtle)] uppercase">Guides</p>
+          <ul class="space-y-1">
+            {guides.map((doc) => (
+              <li>
+                <a
+                  href={`/docs/${doc.slug}`}
+                  class:list={[
+                    "block rounded-md px-2.5 py-1.5 transition-colors",
+                    doc.slug === meta.slug
+                      ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
+                      : "text-[var(--fg-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--fg-primary)]"
+                  ]}
+                >
+                  {doc.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <p class="mb-1.5 text-xs font-semibold tracking-wider text-[var(--fg-subtle)] uppercase">Reference</p>
+          <ul class="space-y-1">
+            {references.map((doc) => (
+              <li>
+                <a
+                  href={`/docs/${doc.slug}`}
+                  class:list={[
+                    "block rounded-md px-2.5 py-1.5 transition-colors",
+                    doc.slug === meta.slug
+                      ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
+                      : "text-[var(--fg-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--fg-primary)]"
+                  ]}
+                >
+                  {doc.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </nav>
+    </div>
+
+    <div class="grid gap-10 py-8 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_13.5rem]">
+      <aside class="hidden lg:block">
+        <nav aria-label="Documentation" class="sticky top-22 space-y-6 text-sm">
+          <div>
+            <p class="mb-2 text-xs font-semibold tracking-wider text-[var(--fg-subtle)] uppercase">Guides</p>
+            <ul class="space-y-1">
+              {guides.map((doc) => (
+                <li>
+                  <a
+                    href={`/docs/${doc.slug}`}
+                    aria-current={doc.slug === meta.slug ? "page" : undefined}
+                    class:list={[
+                      "block rounded-md px-2.5 py-1.5 transition-colors",
+                      doc.slug === meta.slug
+                        ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
+                        : "text-[var(--fg-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--fg-primary)]"
+                    ]}
+                  >
+                    {doc.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <p class="mb-2 text-xs font-semibold tracking-wider text-[var(--fg-subtle)] uppercase">Reference</p>
+            <ul class="space-y-1">
+              {references.map((doc) => (
+                <li>
+                  <a
+                    href={`/docs/${doc.slug}`}
+                    aria-current={doc.slug === meta.slug ? "page" : undefined}
+                    class:list={[
+                      "block rounded-md px-2.5 py-1.5 transition-colors",
+                      doc.slug === meta.slug
+                        ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
+                        : "text-[var(--fg-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--fg-primary)]"
+                    ]}
+                  >
+                    {doc.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div class="border-t border-[var(--border-subtle)] pt-4">
+            <p class="mb-2 text-xs font-semibold tracking-wider text-[var(--fg-subtle)] uppercase">Resources</p>
+            <ul class="space-y-1">
+              <li>
+                <a
+                  href="/docs"
+                  class="block rounded-md px-2.5 py-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--fg-primary)]"
+                >
+                  All Documentation
+                </a>
+              </li>
+              <li>
+                <a
+                  href={SITE_LINKS.changelog}
+                  class="block rounded-md px-2.5 py-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--fg-primary)]"
+                >
+                  Changelog
+                </a>
+              </li>
+              <li>
+                <a
+                  href={SITE_LINKS.issues}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="block rounded-md px-2.5 py-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--fg-primary)]"
+                >
+                  Report an Issue ↗
+                </a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </aside>
+
+      <main class="min-w-0">
+        <div class="mb-8 border-b border-[var(--border-subtle)] pb-6">
+          <div class="mb-3 flex items-center gap-2 text-xs text-[var(--fg-subtle)]">
+            <a href="/docs" class="hover:text-[var(--fg-primary)]">
+              Docs
+            </a>
+            <span aria-hidden="true">/</span>
+            <span class="text-[var(--fg-muted)]">{meta.category}</span>
+          </div>
+          <h1 class="text-3xl font-bold tracking-tight text-[var(--fg-primary)] sm:text-4xl">{meta.title}</h1>
+          <p class="mt-2.5 text-base text-[var(--fg-muted)]">{meta.description}</p>
+        </div>
+
+        <article class="doc-prose" data-doc-article>
+          <slot />
+        </article>
+
+        <div class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-6 text-xs text-[var(--fg-subtle)]">
+          <span>
+            Source: <code class="font-mono text-[var(--fg-muted)]">wiki/{meta.slug}.md</code>
+          </span>
+          <a
+            href={githubEditUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 text-[var(--fg-muted)] hover:text-[var(--accent)]"
+          >
+            View or edit on GitHub ↗
+          </a>
+        </div>
+
+        {(prev || next) && (
+          <nav aria-label="Pagination" class="mt-6 grid gap-4 sm:grid-cols-2">
+            {prev ? (
+              <a
+                href={`/docs/${prev.slug}`}
+                class="group flex flex-col rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 transition-colors hover:border-[var(--accent)]"
+              >
+                <span class="text-xs text-[var(--fg-subtle)]">← Previous</span>
+                <span class="mt-1 text-sm font-semibold text-[var(--fg-primary)] group-hover:text-[var(--accent)]">
+                  {prev.title}
+                </span>
+              </a>
+            ) : (
+              <div class="hidden sm:block" />
+            )}
+
+            {next && (
+              <a
+                href={`/docs/${next.slug}`}
+                class="group flex flex-col items-end rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-right transition-colors hover:border-[var(--accent)]"
+              >
+                <span class="text-xs text-[var(--fg-subtle)]">Next →</span>
+                <span class="mt-1 text-sm font-semibold text-[var(--fg-primary)] group-hover:text-[var(--accent)]">
+                  {next.title}
+                </span>
+              </a>
+            )}
+          </nav>
+        )}
+      </main>
+
+      {tocHeadings.length > 0 && (
+        <aside class="hidden xl:block">
+          <nav aria-label="On this page" class="sticky top-22 text-xs">
+            <p class="mb-2.5 font-semibold tracking-wider text-[var(--fg-subtle)] uppercase">On this page</p>
+            <ul class="space-y-1.5 border-l border-[var(--border-subtle)]">
+              {tocHeadings.map((heading) => (
+                <li>
+                  <a
+                    href={`#${heading.slug}`}
+                    data-toc-link={heading.slug}
+                    class:list={[
+                      "-ml-px block border-l border-transparent py-0.5 text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]",
+                      heading.depth === 3 ? "pl-6" : "pl-3"
+                    ]}
+                  >
+                    {heading.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </aside>
+      )}
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  const sidebarToggle = document.querySelector<HTMLButtonElement>("[data-docs-sidebar-toggle]");
+  const sidebarMobile = document.getElementById("docs-sidebar-mobile");
+  if (sidebarToggle && sidebarMobile) {
+    sidebarToggle.addEventListener("click", () => {
+      const hidden = sidebarMobile.classList.toggle("hidden");
+      sidebarToggle.setAttribute("aria-expanded", String(!hidden));
+    });
+  }
+
+  const article = document.querySelector<HTMLElement>("[data-doc-article]");
+  if (article) {
+    for (const table of article.querySelectorAll("table")) {
+      if (table.parentElement?.classList.contains("table-scroll")) {
+        continue;
+      }
+      const wrapper = document.createElement("div");
+      wrapper.className = "table-scroll";
+      table.parentNode?.insertBefore(wrapper, table);
+      wrapper.append(table);
+    }
+
+    for (const pre of article.querySelectorAll("pre")) {
+      if (pre.parentElement?.classList.contains("code-block-wrapper")) {
+        continue;
+      }
+      const wrapper = document.createElement("div");
+      wrapper.className = "code-block-wrapper";
+      pre.parentNode?.insertBefore(wrapper, pre);
+      wrapper.append(pre);
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "copy-code-button";
+      button.textContent = "Copy";
+      button.addEventListener("click", async () => {
+        const text = pre.textContent ?? "";
+        try {
+          await navigator.clipboard.writeText(text);
+          button.textContent = "Copied";
+          window.setTimeout(() => {
+            button.textContent = "Copy";
+          }, 1600);
+        } catch {
+          button.textContent = "Failed";
+        }
+      });
+      wrapper.append(button);
+    }
+  }
+
+  const tocLinks = [...document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]")];
+  if (tocLinks.length > 0 && "IntersectionObserver" in window) {
+    const linkById = new Map<string, HTMLAnchorElement>();
+    const targets: HTMLElement[] = [];
+
+    for (const link of tocLinks) {
+      const id = link.dataset.tocLink;
+      if (!id) continue;
+      const target = document.getElementById(id);
+      if (target) {
+        linkById.set(id, link);
+        targets.push(target);
+      }
+    }
+
+    const setActive = (id: string): void => {
+      for (const [slug, link] of linkById) {
+        const active = slug === id;
+        link.classList.toggle("border-[var(--accent)]", active);
+        link.classList.toggle("text-[var(--accent)]", active);
+        link.classList.toggle("font-medium", active);
+        link.classList.toggle("border-transparent", !active);
+        link.classList.toggle("text-[var(--fg-muted)]", !active);
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActive(entry.target.id);
+            break;
+          }
+        }
+      },
+      { rootMargin: "-88px 0px -70% 0px", threshold: 0 }
+    );
+
+    for (const target of targets) {
+      observer.observe(target);
+    }
+  }
+</script>

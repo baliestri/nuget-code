@@ -1,0 +1,65 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { DOC_REGISTRY, SITE_LINKS } from "../../lib/docs";
+---
+
+<BaseLayout
+  title="Documentation — NuGet Manager for VS Code"
+  description="Complete documentation for NuGet Manager for VS Code: NuGet view tabs, Package Manager Console cmdlets, extension settings, and the JSON-RPC backend protocol."
+  canonicalPath="/docs"
+>
+  <main class="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8">
+    <div class="max-w-2xl">
+      <p class="text-xs font-semibold tracking-wider text-[var(--accent)] uppercase">Documentation</p>
+      <h1 class="mt-2 text-3xl font-bold tracking-tight text-[var(--fg-primary)] sm:text-4xl">
+        Reference &amp; Guides
+      </h1>
+      <p class="mt-3 text-base text-[var(--fg-muted)]">
+        Every page below is rendered directly from the repository&rsquo;s{" "}
+        <code class="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-xs">
+          wiki/
+        </code>{" "}
+        reference and stays in sync with each release.
+      </p>
+    </div>
+
+    <div class="mt-10 grid gap-5 sm:grid-cols-2">
+      {DOC_REGISTRY.map((doc) => (
+        <a
+          href={`/docs/${doc.slug}`}
+          class="group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 transition-colors hover:border-[var(--accent)]"
+        >
+          <div>
+            <span class="inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--fg-muted)]">
+              {doc.category}
+            </span>
+            <h2 class="mt-3 text-lg font-semibold text-[var(--fg-primary)] group-hover:text-[var(--accent)]">
+              {doc.title}
+            </h2>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--fg-muted)]">{doc.description}</p>
+          </div>
+          <span class="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)]">
+            Read documentation →
+          </span>
+        </a>
+      ))}
+    </div>
+
+    <div class="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-4 text-sm text-[var(--fg-muted)]">
+      <span>Looking for release history or want to report a bug?</span>
+      <div class="flex items-center gap-4 font-medium">
+        <a href={SITE_LINKS.changelog} class="text-[var(--accent)] hover:underline">
+          Changelog →
+        </a>
+        <a
+          href={SITE_LINKS.issues}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-[var(--accent)] hover:underline"
+        >
+          GitHub Issues ↗
+        </a>
+      </div>
+    </div>
+  </main>
+</BaseLayout>

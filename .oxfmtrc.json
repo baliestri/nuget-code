@@ -6,7 +6,8 @@
     "pnpm-lock.yaml",
     ".vscode-test/**",
     "backend/**",
-    "docs/**",
+    "docs/.astro/**",
+    "docs/dist/**",
     "apps/extension/bin/**",
     "CHANGELOG.md",
     "apps/extension/CHANGELOG.md"
@@ -18,5 +19,6 @@
   "trailingComma": "none",
   "insertFinalNewline": true,
   "sortTailwindcss": true,
-  "vueIndentScriptAndStyle": true
+  "vueIndentScriptAndStyle": true,
+  "astro": true
 }

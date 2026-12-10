@@ -1,0 +1,238 @@
+---
+import previewGif from "@wiki-images/preview.gif";
+import FeatureShowcase from "../components/FeatureShowcase.astro";
+import InstallDropdown from "../components/InstallDropdown.astro";
+import PmcSection from "../components/PmcSection.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { DOC_REGISTRY, SITE_LINKS } from "../lib/docs";
+
+const architectureHighlights = [
+  {
+    title: "NativeAOT .NET Backend",
+    badge: "NuGet.Client",
+    body: "Compiled ahead of time to a native executable built directly on NuGet.Client — instant startup and authoritative resolution with zero CLI output scraping."
+  },
+  {
+    title: "Modern Solution Formats",
+    badge: ".sln · .slnx · .slnf",
+    body: "Reads classic .sln, XML-based .slnx, solution filters (.slnf), and implicit project-folder solutions via MSBuild restore graphs, honouring global.json."
+  },
+  {
+    title: "Central Package Management",
+    badge: "Directory.Packages.props",
+    body: "Understands central PackageVersion declarations, VersionOverride, Directory.Build.props, and MSBuild properties — editing files surgically while keeping formatting and comments."
+  },
+  {
+    title: "Transitive Vulnerability Audits",
+    badge: "V3 Audit Sources",
+    body: "Flags vulnerable direct and implicitly installed packages from V3 feeds and auditSources, linking directly to advisories and marking affected versions in the picker."
+  },
+  {
+    title: "Three Restore Engines",
+    badge: "Embedded · MSBuild · Console",
+    body: "Restores in-process using NuGet's embedded restore engine by default (falling back automatically when needed), or delegates to dotnet msbuild -t:Restore or dotnet restore."
+  },
+  {
+    title: "Remote SSH, WSL & Containers",
+    badge: "8 Native Targets",
+    body: "Runs on the workspace side beside your files and .NET SDK. Ships native binaries for Windows, Linux (glibc and Alpine musl), and macOS on both x64 and arm64."
+  }
+] as const;
+
+const editors = ["VS Code", "Cursor", "Windsurf", "VSCodium"] as const;
+---
+
+<BaseLayout
+  title="NuGet Manager for VS Code — Rider-inspired NuGet UI & NativeAOT Backend"
+  description="Manage .NET NuGet packages in VS Code, Cursor, Windsurf, and VSCodium with a JetBrains Rider-inspired UI, NativeAOT NuGet.Client backend, and PowerShell Package Manager Console — standalone without C# Dev Kit."
+  canonicalPath="/"
+>
+  <main>
+    <section class="relative overflow-hidden py-16 sm:py-22">
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(ellipse_at_top,var(--accent-soft),transparent_70%)]"
+      ></div>
+
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-3xl text-center">
+          <div class="inline-flex items-center gap-2 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3.5 py-1 text-xs font-medium text-[var(--accent)]">
+            <span>Standalone Extension</span>
+            <span aria-hidden="true">·</span>
+            <span>No C# Dev Kit or ReSharper Required</span>
+          </div>
+
+          <h1 class="mt-5 text-4xl font-bold tracking-tight text-[var(--fg-primary)] sm:text-5xl lg:text-6xl">
+            NuGet Manager for VS Code
+          </h1>
+
+          <p class="mt-5 text-base leading-relaxed text-[var(--fg-muted)] sm:text-lg">
+            Modelled on the <strong class="font-semibold text-[var(--fg-primary)]">JetBrains Rider</strong> NuGet tool
+            window, powered by a <strong class="font-semibold text-[var(--fg-primary)]">NativeAOT .NET backend</strong>{" "}
+            built on <code class="font-mono text-[0.9em] text-[var(--fg-primary)]">NuGet.Client</code>, and paired with
+            an integrated{" "}
+            <strong class="font-semibold text-[var(--fg-primary)]">PowerShell Package Manager Console</strong>. Works
+            standalone — without C# Dev Kit or ReSharper for VS Code — in{" "}
+            {editors.map((editor, i) => (
+              <>
+                <strong class="font-medium text-[var(--fg-primary)]">{editor}</strong>
+                {i < editors.length - 2 ? ", " : i === editors.length - 2 ? ", and " : "."}
+              </>
+            ))}
+          </p>
+
+          <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <InstallDropdown variant="hero" align="left" />
+
+            <a
+              href={SITE_LINKS.vsMarketplace}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-medium text-[var(--fg-primary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            >
+              VS Marketplace ↗
+            </a>
+
+            <a
+              href={SITE_LINKS.openVsx}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-medium text-[var(--fg-primary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            >
+              Open VSX / Cursor / Windsurf ↗
+            </a>
+
+            <a
+              href={SITE_LINKS.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2.5 text-sm font-medium text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
+              </svg>
+              GitHub
+            </a>
+          </div>
+
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+            <a href={SITE_LINKS.vsMarketplace} target="_blank" rel="noopener noreferrer">
+              <img
+                src="https://badgen.net/vs-marketplace/v/baliestri.nuget-code?label=VS%20Marketplace&color=0078d4"
+                alt="Visual Studio Marketplace version"
+                height="20"
+                class="h-5"
+              />
+            </a>
+            <a href={SITE_LINKS.vsMarketplace} target="_blank" rel="noopener noreferrer">
+              <img
+                src="https://badgen.net/vs-marketplace/d/baliestri.nuget-code?label=VS%20Marketplace%20installs&color=0078d4"
+                alt="Visual Studio Marketplace installs"
+                height="20"
+                class="h-5"
+              />
+            </a>
+            <a href={SITE_LINKS.openVsx} target="_blank" rel="noopener noreferrer">
+              <img
+                src="https://badgen.net/open-vsx/version/baliestri/nuget-code?label=Open%20VSX&color=a60ee5"
+                alt="Open VSX version"
+                height="20"
+                class="h-5"
+              />
+            </a>
+            <a href={SITE_LINKS.openVsx} target="_blank" rel="noopener noreferrer">
+              <img
+                src="https://badgen.net/open-vsx/d/baliestri/nuget-code?label=Open%20VSX%20downloads&color=a60ee5"
+                alt="Open VSX downloads"
+                height="20"
+                class="h-5"
+              />
+            </a>
+          </div>
+        </div>
+
+        <div
+          style={`max-width: ${previewGif.width}px`}
+          class="mx-auto mt-12 w-full overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[#181818] shadow-2xl"
+        >
+          <img
+            src={previewGif.src}
+            width={previewGif.width}
+            height={previewGif.height}
+            alt="Animated preview of NuGet Manager for VS Code managing NuGet packages in a .NET solution"
+            fetchpriority="high"
+            class="block w-full"
+          />
+        </div>
+      </div>
+    </section>
+
+    <FeatureShowcase />
+
+    <PmcSection />
+
+    <section id="architecture" class="scroll-mt-20 border-t border-[var(--border-subtle)] py-20">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl">
+          <p class="text-xs font-semibold tracking-wider text-[var(--accent)] uppercase">Architecture</p>
+          <h2 class="mt-2 text-2xl font-bold tracking-tight text-[var(--fg-primary)] sm:text-3xl">
+            Built like an IDE, engineered for real .NET solutions
+          </h2>
+          <p class="mt-3 text-base text-[var(--fg-muted)]">
+            No fragile <code class="font-mono text-sm text-[var(--fg-primary)]">dotnet list package</code> text parsing.
+            The extension talks JSON-RPC 2.0 to a dedicated native .NET backend so results match{" "}
+            <code class="font-mono text-sm text-[var(--fg-primary)]">dotnet</code> itself.
+          </p>
+        </div>
+
+        <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {architectureHighlights.map((item) => (
+            <div class="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+              <span class="self-start rounded-md border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--accent)]">
+                {item.badge}
+              </span>
+              <h3 class="mt-3.5 text-base font-semibold text-[var(--fg-primary)]">{item.title}</h3>
+              <p class="mt-2 text-sm leading-relaxed text-[var(--fg-muted)]">{item.body}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] py-16">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p class="text-xs font-semibold tracking-wider text-[var(--accent)] uppercase">Documentation</p>
+            <h2 class="mt-1.5 text-2xl font-bold tracking-tight text-[var(--fg-primary)]">
+              Dive into the full reference
+            </h2>
+          </div>
+          <a href="/docs" class="text-sm font-semibold text-[var(--accent)] hover:underline">
+            Browse all docs →
+          </a>
+        </div>
+
+        <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {DOC_REGISTRY.map((doc) => (
+            <a
+              href={`/docs/${doc.slug}`}
+              class="group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-5 transition-colors hover:border-[var(--accent)]"
+            >
+              <div>
+                <span class="text-[11px] font-semibold tracking-wider text-[var(--fg-subtle)] uppercase">
+                  {doc.category}
+                </span>
+                <h3 class="mt-1.5 text-base font-semibold text-[var(--fg-primary)] group-hover:text-[var(--accent)]">
+                  {doc.title}
+                </h3>
+                <p class="mt-2 text-xs leading-relaxed text-[var(--fg-muted)]">{doc.description}</p>
+              </div>
+              <span class="mt-4 text-xs font-semibold text-[var(--accent)]">Read →</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  </main>
+</BaseLayout>

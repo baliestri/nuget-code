@@ -1,0 +1,176 @@
+---
+import logo from "@extension-assets/logo.png";
+import { SITE_LINKS } from "../lib/docs";
+import InstallDropdown from "./InstallDropdown.astro";
+
+const pathname = Astro.url.pathname;
+const isDocs = pathname === "/docs" || pathname.startsWith("/docs/");
+const isChangelog = pathname === "/changelog" || pathname.startsWith("/changelog/");
+---
+
+<header class="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90 backdrop-blur-md">
+  <div class="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <a href="/" class="flex items-center gap-2.5 text-[var(--fg-primary)] no-underline">
+      <img src={logo.src} alt="" width={26} height={26} class="h-6.5 w-6.5 rounded-sm" />
+      <span class="text-sm font-semibold tracking-tight">
+        NuGet Manager <span class="hidden font-normal text-[var(--fg-muted)] sm:inline">for VS Code</span>
+      </span>
+    </a>
+
+    <nav aria-label="Primary" class="hidden items-center gap-6 text-sm md:flex">
+      <a href="/#features" class="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg-primary)]">
+        Features
+      </a>
+      <a href="/#pmc" class="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg-primary)]">
+        PMC
+      </a>
+      <a href="/#architecture" class="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg-primary)]">
+        Architecture
+      </a>
+      <a
+        href="/docs/nuget-view"
+        class:list={[
+          "transition-colors",
+          isDocs ? "font-semibold text-[var(--accent)]" : "text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
+        ]}
+      >
+        Docs
+      </a>
+      <a
+        href={SITE_LINKS.changelog}
+        class:list={[
+          "transition-colors",
+          isChangelog ? "font-semibold text-[var(--accent)]" : "text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
+        ]}
+      >
+        Changelog
+      </a>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <a
+        href={SITE_LINKS.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="GitHub repository"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border-subtle)] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]"
+      >
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
+        </svg>
+      </a>
+
+      <button
+        type="button"
+        data-theme-toggle
+        aria-label="Toggle color theme"
+        title="Toggle dark or light theme"
+        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[var(--border-subtle)] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]"
+      >
+        <svg
+          class="hidden h-4 w-4 dark:block"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path>
+          <path d="M12 20v2"></path>
+          <path d="m4.93 4.93 1.41 1.41"></path>
+          <path d="m17.66 17.66 1.41 1.41"></path>
+          <path d="M2 12h2"></path>
+          <path d="M20 12h2"></path>
+          <path d="m6.34 17.66-1.41 1.41"></path>
+          <path d="m19.07 4.93-1.41 1.41"></path>
+        </svg>
+        <svg
+          class="block h-4 w-4 dark:hidden"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+
+      <div class="hidden sm:inline-flex">
+        <InstallDropdown variant="header" align="right" />
+      </div>
+
+      <button
+        type="button"
+        data-mobile-nav-toggle
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+        aria-label="Open menu"
+        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[var(--border-subtle)] text-[var(--fg-muted)] md:hidden"
+      >
+        <svg
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4 7h16"></path>
+          <path d="M4 12h16"></path>
+          <path d="M4 17h16"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <nav
+    id="mobile-nav"
+    aria-label="Mobile navigation"
+    class="hidden border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 md:hidden"
+  >
+    <div class="flex flex-col gap-2 text-sm">
+      <a href="/#features" class="rounded px-2 py-1.5 text-[var(--fg-muted)] hover:text-[var(--fg-primary)]">
+        Features
+      </a>
+      <a href="/#pmc" class="rounded px-2 py-1.5 text-[var(--fg-muted)] hover:text-[var(--fg-primary)]">
+        Package Manager Console
+      </a>
+      <a href="/#architecture" class="rounded px-2 py-1.5 text-[var(--fg-muted)] hover:text-[var(--fg-primary)]">
+        Architecture
+      </a>
+      <a href="/docs/nuget-view" class="rounded px-2 py-1.5 text-[var(--fg-muted)] hover:text-[var(--fg-primary)]">
+        Documentation
+      </a>
+      <a href={SITE_LINKS.changelog} class="rounded px-2 py-1.5 text-[var(--fg-muted)] hover:text-[var(--fg-primary)]">
+        Changelog
+      </a>
+    </div>
+  </nav>
+</header>
+
+<script>
+  const themeButtons = document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]");
+  for (const button of themeButtons) {
+    button.addEventListener("click", () => {
+      const nextDark = !document.documentElement.classList.contains("dark");
+      document.documentElement.classList.toggle("dark", nextDark);
+      localStorage.setItem("nuget-docs-theme", nextDark ? "dark" : "light");
+    });
+  }
+
+  const mobileToggle = document.querySelector<HTMLButtonElement>("[data-mobile-nav-toggle]");
+  const mobileNav = document.getElementById("mobile-nav");
+  if (mobileToggle && mobileNav) {
+    mobileToggle.addEventListener("click", () => {
+      const isHidden = mobileNav.classList.toggle("hidden");
+      mobileToggle.setAttribute("aria-expanded", String(!isHidden));
+    });
+  }
+</script>

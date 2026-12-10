@@ -13,6 +13,7 @@
     "nuget",
     "package manager"
   ],
+  "homepage": "https://nuget.baliestri.dev",
   "license": "Zlib",
   "repository": {
     "type": "git",

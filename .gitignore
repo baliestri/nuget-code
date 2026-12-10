@@ -648,6 +648,7 @@ FodyWeavers.xsd
 !/apps/webview/src/packages/*
 !/apps/webview/src/log/
 .turbo
+.astro/
 media/
 release-artifacts/
 alpine-out/
