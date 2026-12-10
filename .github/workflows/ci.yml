@@ -43,6 +43,8 @@ jobs:
 
       - run: pnpm typecheck
 
+      - run: pnpm --filter @nuget-code/docs build
+
       # The tests that need no backend process. The contract tests run per target, against the published binary.
       - run: pnpm exec vitest run --dir scripts
 
