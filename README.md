@@ -9,6 +9,8 @@ Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio
 
 ## What it looks like
 
+![NuGet Manager for VS Code in action](wiki/images/preview.gif)
+
 | Packages                                                                                             | Sources                                                                                   |
 | :--------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
 | <img src="wiki/images/view-packages.png" alt="The Packages tab with a package selected" width="460"> | <img src="wiki/images/view-sources.png" alt="The Sources tab with the feeds" width="460"> |
@@ -17,7 +19,7 @@ Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio
 | :------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
 | <img src="wiki/images/view-folders.png" alt="The Folders tab with the measured sizes" width="460"> | <img src="wiki/images/view-log.png" alt="The Log tab" width="460"> |
 
-The screenshots were taken from the development page of the view, with sample data. Every tab and control is described in [NuGet view](wiki/nuget-view.md).
+The preview above shows the extension in VS Code; the screenshots below were taken from the development page of the view, with sample data. Every tab and control is described in [NuGet view](wiki/nuget-view.md).
 
 ## What it does
 

@@ -8,7 +8,9 @@ It has four tabs: [Packages](#packages-tab), [Sources](#sources-tab), [Folders](
 
 Every tab has a column of buttons on its left, the side bar. It always starts with **Restore** and ends with **NuGet Settings** and **Help**; the buttons in between belong to the tab.
 
-The screenshots on this page were taken from the development page of the view, with sample data, not from the editor.
+![NuGet Manager for VS Code in action](images/preview.gif)
+
+The preview above shows the view running in VS Code; the tab screenshots below were taken from the development page of the view, with sample data, not from the editor.
 
 ## Packages tab
 
