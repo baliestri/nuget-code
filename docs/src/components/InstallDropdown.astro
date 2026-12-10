@@ -1,0 +1,157 @@
+---
+import { EDITOR_INSTALL_TARGETS, SITE_LINKS } from "../lib/docs";
+
+interface Props {
+  variant?: "header" | "hero";
+  align?: "left" | "right";
+}
+
+const { variant = "header", align = variant === "header" ? "right" : "left" } = Astro.props;
+const isHero = variant === "hero";
+const primary = EDITOR_INSTALL_TARGETS[0];
+---
+
+<div class="relative inline-flex" data-install-dropdown>
+  <a
+    href={primary.uri}
+    class:list={[
+      "inline-flex items-center gap-2 bg-[var(--accent)] font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]",
+      isHero ? "rounded-l-lg px-4 py-2.5 text-sm shadow-sm" : "rounded-l-md px-3 py-1.5 text-xs"
+    ]}
+  >
+    {isHero && (
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="7 10 12 15 17 10" />
+        <line x1="12" y1="15" x2="12" y2="3" />
+      </svg>
+    )}
+    <span>{isHero ? "Install in VS Code" : "Install"}</span>
+  </a>
+
+  <button
+    type="button"
+    data-install-trigger
+    aria-haspopup="menu"
+    aria-expanded="false"
+    aria-label="Choose editor to install NuGet Manager for VS Code"
+    class:list={[
+      "inline-flex cursor-pointer items-center justify-center border-l border-white/20 bg-[var(--accent)] text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]",
+      isHero ? "rounded-r-lg px-2.5 py-2.5 shadow-sm" : "rounded-r-md px-1.5 py-1.5"
+    ]}
+  >
+    <svg
+      class:list={["transition-transform duration-150", isHero ? "h-4 w-4" : "h-3.5 w-3.5"]}
+      data-install-chevron
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m6 9 6 6 6-6"></path>
+    </svg>
+  </button>
+
+  <div
+    role="menu"
+    data-install-menu
+    hidden
+    class:list={[
+      "absolute top-full z-50 mt-2 w-64 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-1.5 text-left shadow-xl",
+      align === "right" ? "right-0" : "left-0"
+    ]}
+  >
+    <p class="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-wider text-[var(--fg-subtle)] uppercase">
+      Open in editor
+    </p>
+    {EDITOR_INSTALL_TARGETS.map((target) => (
+      <a
+        role="menuitem"
+        href={target.uri}
+        class="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs text-[var(--fg-primary)] transition-colors hover:bg-[var(--bg-surface)]"
+      >
+        <span class="font-medium">{target.name}</span>
+        <code class="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--fg-muted)]">
+          {target.scheme}
+        </code>
+      </a>
+    ))}
+
+    <div class="my-1.5 border-t border-[var(--border-subtle)]"></div>
+
+    <p class="px-2.5 pt-1 pb-1 text-[11px] font-semibold tracking-wider text-[var(--fg-subtle)] uppercase">
+      Extension registries
+    </p>
+    <a
+      role="menuitem"
+      href={SITE_LINKS.vsMarketplace}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="flex items-center justify-between rounded-lg px-2.5 py-2 text-xs text-[var(--fg-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--fg-primary)]"
+    >
+      <span>Visual Studio Marketplace</span>
+      <span aria-hidden="true">↗</span>
+    </a>
+    <a
+      role="menuitem"
+      href={SITE_LINKS.openVsx}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="flex items-center justify-between rounded-lg px-2.5 py-2 text-xs text-[var(--fg-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--fg-primary)]"
+    >
+      <span>Open VSX Registry</span>
+      <span aria-hidden="true">↗</span>
+    </a>
+  </div>
+</div>
+
+<script>
+  const dropdowns = [...document.querySelectorAll<HTMLElement>("[data-install-dropdown]")];
+
+  const closeAll = (except?: HTMLElement): void => {
+    for (const root of dropdowns) {
+      if (root === except) continue;
+      const trigger = root.querySelector<HTMLButtonElement>("[data-install-trigger]");
+      const menu = root.querySelector<HTMLElement>("[data-install-menu]");
+      const chevron = root.querySelector<SVGElement>("[data-install-chevron]");
+      if (trigger) trigger.setAttribute("aria-expanded", "false");
+      if (menu) menu.hidden = true;
+      if (chevron) chevron.classList.remove("rotate-180");
+    }
+  };
+
+  for (const root of dropdowns) {
+    if (root.dataset.installBound === "true") continue;
+    root.dataset.installBound = "true";
+
+    const trigger = root.querySelector<HTMLButtonElement>("[data-install-trigger]");
+    const menu = root.querySelector<HTMLElement>("[data-install-menu]");
+    const chevron = root.querySelector<SVGElement>("[data-install-chevron]");
+    if (!trigger || !menu) continue;
+
+    trigger.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const willOpen = menu.hidden;
+      closeAll(root);
+      menu.hidden = !willOpen;
+      trigger.setAttribute("aria-expanded", String(willOpen));
+      chevron?.classList.toggle("rotate-180", willOpen);
+    });
+
+    menu.addEventListener("click", () => {
+      closeAll();
+    });
+  }
+
+  const win = window as Window & { __nugetInstallDropdownListeners?: boolean };
+  if (!win.__nugetInstallDropdownListeners) {
+    win.__nugetInstallDropdownListeners = true;
+    document.addEventListener("click", () => closeAll());
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeAll();
+    });
+  }
+</script>

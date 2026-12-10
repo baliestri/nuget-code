@@ -1,0 +1,459 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { CATEGORY_STYLES, loadChangelog, type ChangeCategoryKey } from "../lib/changelog";
+import { SITE_LINKS } from "../lib/docs";
+
+const releases = loadChangelog();
+const latest = releases[0];
+const totalEntries = releases.reduce((sum, release) => sum + release.totalChanges, 0);
+
+const categoryOrder: ChangeCategoryKey[] = [
+  "features",
+  "fixes",
+  "performance",
+  "refactor",
+  "docs",
+  "security",
+  "testing",
+  "styling",
+  "build",
+  "misc"
+];
+
+const categoryCounts = new Map<ChangeCategoryKey, number>();
+for (const release of releases) {
+  for (const group of release.groups) {
+    categoryCounts.set(group.key, (categoryCounts.get(group.key) ?? 0) + group.items.length);
+  }
+}
+
+const activeCategories = categoryOrder.filter((key) => (categoryCounts.get(key) ?? 0) > 0);
+---
+
+<BaseLayout
+  title="Changelog — NuGet Manager for VS Code"
+  description="Release history and commit changelog for NuGet Manager for VS Code, rendered directly from CHANGELOG.md."
+  canonicalPath="/changelog"
+>
+  <main class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <div class="border-b border-[var(--border-subtle)] pb-8">
+      <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+        <div class="max-w-2xl">
+          <p class="text-xs font-semibold tracking-wider text-[var(--accent)] uppercase">Release History</p>
+          <h1 class="mt-2 text-3xl font-bold tracking-tight text-[var(--fg-primary)] sm:text-4xl">Changelog</h1>
+          <p class="mt-2.5 text-base text-[var(--fg-muted)]">
+            Every release of NuGet Manager for VS Code, rendered directly from{" "}
+            <code class="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-xs">
+              CHANGELOG.md
+            </code>{" "}
+            ({releases.length} releases &middot; {totalEntries} entries).
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          {latest && (
+            <a
+              href={`#${latest.tag}`}
+              class="inline-flex items-center gap-2 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-2 font-semibold text-[var(--accent)] transition-colors hover:border-[var(--accent)]"
+            >
+              <span class="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" aria-hidden="true" />
+              Latest: {latest.tag}
+            </a>
+          )}
+          <a
+            href={SITE_LINKS.releases}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-medium text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]"
+          >
+            GitHub Releases ↗
+          </a>
+          <a
+            href={SITE_LINKS.changelogRaw}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-medium text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]"
+          >
+            Raw Markdown ↗
+          </a>
+        </div>
+      </div>
+
+      <div class="mt-7 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between" data-changelog-controls>
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by change category">
+          <button
+            type="button"
+            data-category-filter="all"
+            aria-pressed="true"
+            class="cursor-pointer rounded-full border border-[var(--accent)] bg-[var(--accent)] px-3 py-1 text-xs font-semibold text-[var(--accent-fg)] transition-colors"
+          >
+            All <span class="ml-1 opacity-80">{totalEntries}</span>
+          </button>
+          {activeCategories.map((key) => {
+            const style = CATEGORY_STYLES[key];
+            const count = categoryCounts.get(key) ?? 0;
+            return (
+              <button
+                type="button"
+                data-category-filter={key}
+                aria-pressed="false"
+                class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]"
+              >
+                <span class:list={["h-1.5 w-1.5 rounded-full", style.dot]} aria-hidden="true" />
+                <span>{style.label}</span>
+                <span class="text-[11px] text-[var(--fg-subtle)]">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div class="relative w-full lg:w-64">
+          <label for="changelog-search" class="sr-only">
+            Filter changelog entries
+          </label>
+          <input
+            id="changelog-search"
+            type="search"
+            data-changelog-search
+            placeholder="Filter by scope or keyword..."
+            class="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1.5 pr-3 pl-8 text-xs text-[var(--fg-primary)] placeholder:text-[var(--fg-subtle)] focus:border-[var(--accent)] focus:outline-none"
+          />
+          <svg
+            class="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-subtle)]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="mt-4 flex flex-wrap gap-1.5 lg:hidden">
+        {releases.map((release, index) => (
+          <a
+            href={`#${release.tag}`}
+            class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--fg-primary)]"
+          >
+            <span>{release.tag}</span>
+            {index === 0 && <span class="font-sans text-[10px] font-semibold text-[var(--accent)]">latest</span>}
+          </a>
+        ))}
+      </div>
+    </div>
+
+    <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_14rem]">
+      <div class="space-y-8" data-changelog-list>
+        <div
+          hidden
+          data-changelog-empty
+          class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-12 text-center"
+        >
+          <p class="text-sm font-medium text-[var(--fg-primary)]">No changelog entries match the active filter.</p>
+          <button
+            type="button"
+            data-changelog-reset
+            class="mt-3 cursor-pointer rounded-md border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold text-[var(--fg-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          >
+            Reset filters
+          </button>
+        </div>
+
+        {releases.map((release, releaseIndex) => (
+          <section
+            id={release.tag}
+            data-release-card
+            class="scroll-mt-22 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+          >
+            <header class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 px-5 py-4 sm:px-6">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <a
+                  href={`#${release.tag}`}
+                  class="group inline-flex items-baseline gap-1.5 font-mono text-xl font-bold tracking-tight text-[var(--fg-primary)] no-underline hover:text-[var(--accent)]"
+                >
+                  <span>{release.tag}</span>
+                  <span class="text-sm font-normal text-[var(--fg-subtle)] opacity-0 transition-opacity group-hover:opacity-100">
+                    #
+                  </span>
+                </a>
+
+                {releaseIndex === 0 && (
+                  <span class="rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent)]">
+                    Latest
+                  </span>
+                )}
+
+                {release.hasBreaking && (
+                  <span class="rounded-full border border-rose-500/35 bg-rose-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300">
+                    Breaking changes
+                  </span>
+                )}
+
+                {release.formattedDate && (
+                  <time datetime={release.date} class="text-xs font-medium text-[var(--fg-muted)] sm:ml-1">
+                    {release.formattedDate}
+                  </time>
+                )}
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 text-xs">
+                <span class="text-[var(--fg-subtle)]" data-release-count>
+                  {release.totalChanges} {release.totalChanges === 1 ? "change" : "changes"}
+                </span>
+                {release.compareUrl && (
+                  <a
+                    href={release.compareUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-medium text-[var(--fg-muted)] transition-colors hover:text-[var(--accent)]"
+                  >
+                    Diff ↗
+                  </a>
+                )}
+                <a
+                  href={release.releaseUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-medium text-[var(--fg-muted)] transition-colors hover:text-[var(--accent)]"
+                >
+                  Release ↗
+                </a>
+              </div>
+            </header>
+
+            <div class="divide-y divide-[var(--border-subtle)]">
+              {release.groups.map((group) => {
+                const style = CATEGORY_STYLES[group.key];
+                return (
+                  <div data-release-group={group.key} class="px-5 py-4 sm:px-6">
+                    <div class="mb-3 flex items-center gap-2">
+                      <span
+                        class:list={[
+                          "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase",
+                          style.badge
+                        ]}
+                      >
+                        <span class:list={["h-1.5 w-1.5 rounded-full", style.dot]} aria-hidden="true" />
+                        {group.label}
+                      </span>
+                      <span class="text-[11px] text-[var(--fg-subtle)]">{group.items.length}</span>
+                    </div>
+
+                    <ul class="divide-y divide-[var(--border-subtle)]/60">
+                      {group.items.map((item) => (
+                        <li
+                          data-change-item
+                          data-category={item.categoryKey}
+                          data-search={`${release.tag} ${item.scope ?? ""} ${item.message} ${item.categoryLabel}`.toLowerCase()}
+                          class="flex flex-col gap-1.5 py-2 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
+                        >
+                          <div class="flex min-w-0 flex-wrap items-baseline gap-2 text-sm leading-relaxed">
+                            {item.scope && (
+                              <span class="inline-flex shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[var(--fg-muted)]">
+                                {item.scope}
+                              </span>
+                            )}
+                            {item.breaking && (
+                              <span class="inline-flex shrink-0 rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wide text-rose-700 uppercase dark:text-rose-300">
+                                breaking
+                              </span>
+                            )}
+                            <span class="text-[var(--fg-primary)]">{item.message}</span>
+                          </div>
+
+                          {item.shortHash && item.commitUrl && (
+                            <a
+                              href={item.commitUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="shrink-0 self-start rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--fg-subtle)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] sm:self-baseline"
+                            >
+                              {item.shortHash}
+                            </a>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+
+            {release.contributors.length > 0 && (
+              <footer class="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 px-5 py-3 text-xs text-[var(--fg-muted)] sm:px-6">
+                <span class="font-semibold text-[var(--fg-primary)]">New contributors:</span>
+                {release.contributors.map((contributor, idx) => (
+                  <span>
+                    <span class="font-mono text-[var(--fg-primary)]">@{contributor.username}</span>
+                    {contributor.prNumber && contributor.prUrl && (
+                      <>
+                        {" "}
+                        (
+                        <a
+                          href={contributor.prUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="text-[var(--accent)] hover:underline"
+                        >
+                          #{contributor.prNumber}
+                        </a>
+                        )
+                      </>
+                    )}
+                    {idx < release.contributors.length - 1 ? "," : ""}
+                  </span>
+                ))}
+              </footer>
+            )}
+          </section>
+        ))}
+      </div>
+
+      <aside class="hidden lg:block">
+        <nav aria-label="Releases timeline" class="sticky top-22 text-xs">
+          <p class="mb-3 font-semibold tracking-wider text-[var(--fg-subtle)] uppercase">Releases</p>
+          <ul class="space-y-1 border-l border-[var(--border-subtle)]">
+            {releases.map((release, index) => (
+              <li>
+                <a
+                  href={`#${release.tag}`}
+                  data-release-nav={release.tag}
+                  class:list={[
+                    "-ml-px flex items-center justify-between border-l py-1.5 pl-3 transition-colors",
+                    index === 0
+                      ? "border-[var(--accent)] font-semibold text-[var(--accent)]"
+                      : "border-transparent text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]"
+                  ]}
+                >
+                  <span class="font-mono">{release.tag}</span>
+                  <span class="text-[11px] text-[var(--fg-subtle)]">{release.date ?? ""}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </aside>
+    </div>
+  </main>
+</BaseLayout>
+
+<script>
+  const filterButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-category-filter]")];
+  const searchInput = document.querySelector<HTMLInputElement>("[data-changelog-search]");
+  const releaseCards = [...document.querySelectorAll<HTMLElement>("[data-release-card]")];
+  const emptyBanner = document.querySelector<HTMLElement>("[data-changelog-empty]");
+  const resetButton = document.querySelector<HTMLButtonElement>("[data-changelog-reset]");
+
+  let activeCategory = "all";
+  let query = "";
+
+  const applyFilters = (): void => {
+    const normalizedQuery = query.trim().toLowerCase();
+    let visibleReleases = 0;
+
+    for (const card of releaseCards) {
+      const groups = [...card.querySelectorAll<HTMLElement>("[data-release-group]")];
+      let visibleInRelease = 0;
+
+      for (const group of groups) {
+        const items = [...group.querySelectorAll<HTMLElement>("[data-change-item]")];
+        let visibleInGroup = 0;
+
+        for (const item of items) {
+          const matchesCategory = activeCategory === "all" || item.dataset.category === activeCategory;
+          const matchesQuery = !normalizedQuery || (item.dataset.search?.includes(normalizedQuery) ?? false);
+          const visible = matchesCategory && matchesQuery;
+          item.hidden = !visible;
+          if (visible) visibleInGroup += 1;
+        }
+
+        group.hidden = visibleInGroup === 0;
+        visibleInRelease += visibleInGroup;
+      }
+
+      card.hidden = visibleInRelease === 0;
+      const countEl = card.querySelector<HTMLElement>("[data-release-count]");
+      if (countEl) {
+        countEl.textContent = `${visibleInRelease} ${visibleInRelease === 1 ? "change" : "changes"}`;
+      }
+      if (visibleInRelease > 0) visibleReleases += 1;
+    }
+
+    if (emptyBanner) {
+      emptyBanner.hidden = visibleReleases > 0;
+    }
+  };
+
+  const setActiveCategory = (next: string): void => {
+    activeCategory = next;
+    for (const button of filterButtons) {
+      const selected = button.dataset.categoryFilter === next;
+      button.setAttribute("aria-pressed", String(selected));
+      button.classList.toggle("border-[var(--accent)]", selected);
+      button.classList.toggle("bg-[var(--accent)]", selected);
+      button.classList.toggle("text-[var(--accent-fg)]", selected);
+      button.classList.toggle("font-semibold", selected);
+      button.classList.toggle("border-[var(--border-subtle)]", !selected);
+      button.classList.toggle("bg-[var(--bg-surface)]", !selected);
+      button.classList.toggle("text-[var(--fg-muted)]", !selected);
+      button.classList.toggle("font-medium", !selected);
+    }
+    applyFilters();
+  };
+
+  for (const button of filterButtons) {
+    button.addEventListener("click", () => {
+      const category = button.dataset.categoryFilter;
+      if (category) setActiveCategory(category);
+    });
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      query = searchInput.value;
+      applyFilters();
+    });
+  }
+
+  if (resetButton) {
+    resetButton.addEventListener("click", () => {
+      query = "";
+      if (searchInput) searchInput.value = "";
+      setActiveCategory("all");
+    });
+  }
+
+  const navLinks = [...document.querySelectorAll<HTMLAnchorElement>("[data-release-nav]")];
+  if (navLinks.length > 0 && "IntersectionObserver" in window) {
+    const linkByTag = new Map(navLinks.map((link) => [link.dataset.releaseNav ?? "", link]));
+    const setActiveRelease = (tag: string): void => {
+      for (const [key, link] of linkByTag) {
+        const active = key === tag;
+        link.classList.toggle("border-[var(--accent)]", active);
+        link.classList.toggle("text-[var(--accent)]", active);
+        link.classList.toggle("font-semibold", active);
+        link.classList.toggle("border-transparent", !active);
+        link.classList.toggle("text-[var(--fg-muted)]", !active);
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveRelease(entry.target.id);
+            break;
+          }
+        }
+      },
+      { rootMargin: "-90px 0px -65% 0px", threshold: 0 }
+    );
+
+    for (const card of releaseCards) {
+      observer.observe(card);
+    }
+  }
+</script>
