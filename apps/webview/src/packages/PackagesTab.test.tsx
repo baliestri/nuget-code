@@ -572,27 +572,22 @@ describe("operations", () => {
     return { ...opened, pending };
   }
 
-  it("while it runs, the step is shown, Cancel is offered and actions are disabled", async () => {
-    const { fake, user, pending } = await startUpdate();
+  it("while it runs, actions are disabled and no inline status bar is shown in the view", async () => {
+    const { fake, pending } = await startUpdate();
 
-    expect(await screen.findByRole("status", { name: "An operation is running" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Restore" })).toBeDisabled());
     fake.emit("operationProgress", { step: "restoring" });
-    expect(await screen.findByText("Update: Restoring packages…")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Restore" })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "Select Alpha" })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(fake.callsOf("cancelOperation")).toHaveLength(1));
+    expect(screen.queryByRole("status", { name: "An operation is running" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
 
     pending.resolve(succeeded([LIB]));
-    await waitFor(() =>
-      expect(screen.queryByRole("status", { name: "An operation is running" })).not.toBeInTheDocument()
-    );
-    expect(screen.getByRole("button", { name: "Restore" })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Restore" })).toBeEnabled());
   });
 
   it("a second operation is not started while one runs", async () => {
     const { fake, pending } = await startUpdate();
-    await screen.findByRole("status", { name: "An operation is running" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Restore" })).toBeDisabled());
 
     expect(screen.getByRole("button", { name: "Update" })).toBeDisabled();
     pending.resolve(succeeded([LIB]));
@@ -602,12 +597,11 @@ describe("operations", () => {
 
   it("a plain success says nothing", async () => {
     const { pending } = await startUpdate();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Restore" })).toBeDisabled());
 
     pending.resolve(succeeded([LIB]));
 
-    await waitFor(() =>
-      expect(screen.queryByRole("status", { name: "An operation is running" })).not.toBeInTheDocument()
-    );
+    await waitFor(() => expect(screen.getByRole("button", { name: "Restore" })).toBeEnabled());
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 

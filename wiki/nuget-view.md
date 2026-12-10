@@ -58,7 +58,7 @@ Selecting a package shows its details on the other side:
 
 The projects of the target are listed under the details, the ones that reference the package first, each with the version it has. A project that only has the package through another shows that version in parentheses and which of its packages brings it; it can install the package, which makes it a reference of its own, and has nothing to change or remove.
 
-A click applies the change at once; nothing asks for confirmation. Only one change or restore runs at a time: while one runs, a line under the lists says which step it is at and offers **Cancel**, and the other actions are disabled. Files that were already edited when an operation is cancelled stay edited.
+A click applies the change at once; nothing asks for confirmation. Only one change or restore runs at a time: while one runs, the editor's [status bar](extension.md#status-bar) shows which step it is at and offers **Cancel Operation** on hover, and the view's actions are disabled until it finishes. Files that were already edited when an operation is cancelled stay edited.
 
 When the change is done, the view shows only what went wrong: a restore that failed, a file that could not be written, a cancellation. A change can also do more than was asked, such as changing a version in `Directory.Packages.props` that other projects share. That is said in a notification of the editor, which can be silenced with **Don't Show Again**, and is always written to the output channel. See `nuget.notifications.operationWarnings` in [Settings](extension.md#settings).
 

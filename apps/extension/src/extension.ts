@@ -3,7 +3,7 @@ import * as vscode from "vscode";
 import { isMuslRuntime, locateBackend } from "./backendLocator";
 import { BackendSession } from "./backendSession";
 import { createBackendHandler, createHostHandler, warningNotice } from "./bridgeHost";
-import { clearCredentialsCommand, restoreCommand } from "./commands";
+import { cancelOperationCommand, clearCredentialsCommand, restoreCommand } from "./commands";
 import { readSettings, SECTION, type Settings } from "./configuration";
 import { registerConsole } from "./console/consoleHost";
 import { createCredentialStore } from "./credentials";
@@ -11,6 +11,7 @@ import { registerEngagementPrompts } from "./engagement";
 import { FileWatcher } from "./fileWatcher";
 import { LogChannel } from "./logChannel";
 import { NugetViewProvider, VIEW_ID } from "./nugetView";
+import { OperationTracker } from "./operationTracker";
 import { systemPath } from "./paths";
 import { samePath } from "./solutionCandidates";
 import { SolutionSelector } from "./solutionSelector";
@@ -36,8 +37,19 @@ export async function activate(context: vscode.ExtensionContext): Promise<Extens
   const log = new LogChannel(vscode.window.createOutputChannel("NuGet", "log"), settings.logLevel);
   const item = vscode.window.createStatusBarItem("nuget.status", vscode.StatusBarAlignment.Left, 0);
   item.name = "NuGet";
-  const status = new StatusBar(item, new vscode.ThemeColor("statusBarItem.errorBackground"));
+  const status = new StatusBar(
+    item,
+    new vscode.ThemeColor("statusBarItem.errorBackground"),
+    (markdown, enabledCommands) => {
+      const tooltip = new vscode.MarkdownString(markdown, true);
+      tooltip.isTrusted = { enabledCommands: [...enabledCommands] };
+      return tooltip;
+    }
+  );
   context.subscriptions.push(item);
+
+  const extensionVersion = String((context.extension.packageJSON as { version?: unknown }).version ?? "");
+  const tracker = new OperationTracker();
 
   const session = new BackendSession({
     launch: () => {
@@ -61,11 +73,33 @@ export async function activate(context: vscode.ExtensionContext): Promise<Extens
   active = session;
 
   const credentials = createCredentialStore(context);
+  const updateStatus = (): void => {
+    const sdkVersion = session.initializeResult?.sdk?.version;
+    const operation = tracker.current;
+    status.update({
+      extensionVersion,
+      backend: session.state,
+      ...(sdkVersion === undefined ? {} : { sdkVersion }),
+      solution: session.solution,
+      consoleEnabled: session.consoleEnabled,
+      ...(operation === undefined ? {} : { operation })
+    });
+  };
+
   session.api.onCredentialsRequest((params) => credentials.resolve(params));
   session.api.onLogEntry((entry) => log.write(entry));
+  session.api.onOperationProgress((progress) => tracker.reportProgress(progress.step));
+  session.api.onRestoreDidFinish(() => tracker.finishBackgroundRestore());
   session.client.onStderr((text) => log.host("error", text));
-  session.onDidChange(() => status.update(session.state, session.solution));
-  status.update(session.state, session.solution);
+  session.onDidChange(() => {
+    if (session.state !== "ready") {
+      tracker.reset();
+    }
+
+    updateStatus();
+  });
+  tracker.onDidChange(updateStatus);
+  updateStatus();
 
   let wasReady = false;
   session.client.onDidChangeState((state) => {
@@ -78,7 +112,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Extens
 
   const selector = new SolutionSelector(session, context.workspaceState, log);
   const view = new NugetViewProvider(context.extensionUri, session, {
-    backend: createBackendHandler(session.api),
+    backend: createBackendHandler(session.api, tracker.track),
     host: createHostHandler({
       isKnownFolder: async (path) =>
         (await session.api.listFolders()).folders.some((folder) => samePath(folder.path, path, process.platform)),
@@ -151,11 +185,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<Extens
         void selector.selectAutomatically();
       }
     }),
-    vscode.commands.registerCommand(Commands.restore, () => restoreCommand(session, log)),
+    vscode.commands.registerCommand(Commands.restore, () => restoreCommand(session, log, tracker)),
+    vscode.commands.registerCommand(Commands.cancelOperation, () => cancelOperationCommand(session, log, tracker)),
     vscode.commands.registerCommand(Commands.clearCredentials, () => clearCredentialsCommand(session, credentials)),
     vscode.commands.registerCommand(Commands.showLog, () => log.show()),
     vscode.commands.registerCommand(Commands.restartBackend, () => start(session, log, () => session.restart())),
-    ...registerConsole(context, session, log),
+    ...registerConsole(context, session, log, tracker.track),
     registerEngagementPrompts(context),
     vscode.workspace.onDidChangeConfiguration((change) => {
       if (!change.affectsConfiguration(SECTION)) {

@@ -1,45 +1,15 @@
-import { OperationSteps, type OperationStep } from "@nuget-code/protocol";
 import type { ReactNode } from "react";
 import { useBridge } from "../bridge/BridgeContext";
 import { summarizeResult, useOperation } from "../state/operation";
 import { Banner } from "../ui/Banner";
-import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import { LinkButton } from "../ui/LinkButton";
-import { Spinner } from "../ui/Spinner";
-
-const STEPS: Record<OperationStep, string> = {
-  [OperationSteps.planning]: "Planning the change…",
-  [OperationSteps.editing]: "Editing the project files…",
-  [OperationSteps.evaluating]: "Evaluating the projects…",
-  [OperationSteps.restoring]: "Restoring packages…",
-  [OperationSteps.done]: "Finishing…"
-};
-
-/** The line shown while an operation runs: what it is doing, and a way to cancel it. */
-export function OperationBar(): ReactNode {
-  const operation = useOperation();
-  if (!operation.running) {
-    return null;
-  }
-
-  return (
-    <div className="border-border flex shrink-0 items-center gap-2 border-t px-2 py-1">
-      <Spinner label="An operation is running" />
-      <span className="min-w-0 flex-1 truncate">
-        {operation.title}: {operation.step === undefined ? "Working…" : STEPS[operation.step]}
-      </span>
-      <Button variant="secondary" onClick={operation.cancel}>
-        Cancel
-      </Button>
-    </div>
-  );
-}
 
 /**
  * How the last operation ended, when there is something to say: it failed, a restore failed, a file could
  * not be written, or it was cancelled. A plain success says nothing; what a change did beyond what was asked
- * is a notification of the editor, not part of the view.
+ * is a notification of the editor, not part of the view. Running progress and cancellation live in the
+ * editor's status bar.
  */
 export function ResultBanner(): ReactNode {
   const bridge = useBridge();
