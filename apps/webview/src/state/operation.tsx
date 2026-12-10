@@ -1,8 +1,8 @@
 import { BridgeError } from "@nuget-code/bridge";
-import { RestoreStates, type OperationResult, type OperationStep, type PackagesPlanResult } from "@nuget-code/protocol";
+import { RestoreStates, type OperationResult, type PackagesPlanResult } from "@nuget-code/protocol";
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import { useBridge, useBridgeEvent } from "../bridge/BridgeContext";
+import { useBridge } from "../bridge/BridgeContext";
 import { describeWarning } from "../packages/warnings";
 
 /** How the last operation ended. */
@@ -15,9 +15,6 @@ export interface OperationOutcome {
 
 interface OperationValue {
   running: boolean;
-  /** The title of the operation that is running. */
-  title: string | undefined;
-  step: OperationStep | undefined;
   last: OperationOutcome | undefined;
   /**
    * Runs one operation. `plan` asks the backend what the change does, to notify its warnings afterwards; it
@@ -29,7 +26,6 @@ interface OperationValue {
     action: () => Promise<OperationResult>,
     plan?: () => Promise<PackagesPlanResult>
   ): Promise<boolean>;
-  cancel(): void;
   dismiss(): void;
 }
 
@@ -57,11 +53,7 @@ export function OperationProvider({ children }: { children: ReactNode }): ReactN
   const queries = useQueryClient();
   const busy = useRef(false);
   const [running, setRunning] = useState(false);
-  const [title, setTitle] = useState<string>();
-  const [step, setStep] = useState<OperationStep>();
   const [last, setLast] = useState<OperationOutcome>();
-
-  useBridgeEvent("operationProgress", (progress) => setStep(progress.step));
 
   const run = useCallback<OperationValue["run"]>(
     async (name, action, plan) => {
@@ -71,8 +63,6 @@ export function OperationProvider({ children }: { children: ReactNode }): ReactN
 
       busy.current = true;
       setRunning(true);
-      setTitle(name);
-      setStep(undefined);
       setLast(undefined);
       const warnings =
         plan === undefined
@@ -100,7 +90,6 @@ export function OperationProvider({ children }: { children: ReactNode }): ReactN
       } finally {
         busy.current = false;
         setRunning(false);
-        setStep(undefined);
         // The backend also says when the solution changed; this covers an operation that changed nothing it
         // reports, such as a restore that only wrote the assets files.
         void queries.invalidateQueries({ queryKey: ["installed"] });
@@ -116,14 +105,11 @@ export function OperationProvider({ children }: { children: ReactNode }): ReactN
   const value = useMemo<OperationValue>(
     () => ({
       running,
-      title,
-      step,
       last,
       run,
-      cancel: () => void bridge.backend("cancelOperation", {}).catch(() => {}),
       dismiss: () => setLast(undefined)
     }),
-    [running, title, step, last, run, bridge]
+    [running, last, run]
   );
   return <OperationContext value={value}>{children}</OperationContext>;
 }

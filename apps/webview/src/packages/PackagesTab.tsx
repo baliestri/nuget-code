@@ -27,7 +27,7 @@ import {
   updateChanges,
   type PackageRow
 } from "./model";
-import { OperationBar, ResultBanner } from "./OperationStatus";
+import { ResultBanner } from "./OperationStatus";
 import {
   queryKeys,
   useDetails,
@@ -404,7 +404,6 @@ export function PackagesTab(): ReactNode {
               shieldOf={(id, versions) => shieldOf(advisoriesFor(advisories, id, versions))}
             />
           )}
-          <OperationBar />
         </section>
         <section
           aria-label="Details"
