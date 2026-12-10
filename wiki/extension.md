@@ -78,9 +78,8 @@ A restore that succeeds shows a short message in the status bar. One that fails 
 | `nuget.backend.path`                    | empty      | Another backend to run, for developing the extension: an executable, or a `.dll` run with `dotnet`.                                                        |
 | `nuget.notifications.operationWarnings` | `true`     | Show a notification when a package change did more than was asked.                                                                                         |
 | `nuget.audit.enabled`                   | `true`     | Check the packages of the solution, transitive ones included, for known vulnerabilities. See [Known vulnerabilities](nuget-view.md#known-vulnerabilities). |
-
-| `nuget.console.enabled` | `true` | Offer the [Package Manager Console](package-manager-console.md). When off, its button and its command are hidden and no console is opened. |
-| `nuget.console.powershellPath` | empty | The PowerShell 7 executable the console runs in. When empty, `pwsh` is looked for in `PATH` and then among the .NET global tools. |
+| `nuget.console.enabled`                 | `true`     | Offer the [Package Manager Console](package-manager-console.md). When off, its button and its command are hidden and no console is opened.                 |
+| `nuget.console.powershellPath`          | empty      | The PowerShell 7 executable the console runs in. When empty, `pwsh` is looked for in `PATH` and then among the .NET global tools.                          |
 
 A package change can do more than was asked: updating a version that `Directory.Packages.props` shares changes it for every project that uses it, for example. The sentences that say so are always written to the output channel. A notification shows the first one, and how many more there are, with **Show Log** and **Don't Show Again**; the latter turns `nuget.notifications.operationWarnings` off in the user settings.
 
