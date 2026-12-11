@@ -5,16 +5,22 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.339" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.350" />
     <PackageVersion Include="Microsoft.VisualStudio.SolutionPersistence" Version="1.0.52" />
-    <PackageVersion Include="NuGet.Commands" Version="8.0.0" />
-    <PackageVersion Include="NuGet.Credentials" Version="8.0.0" />
-    <PackageVersion Include="NuGet.Packaging" Version="8.0.0" />
-    <PackageVersion Include="NuGet.ProjectModel" Version="8.0.0" />
-    <PackageVersion Include="NuGet.Protocol" Version="8.0.0" />
+    <PackageVersion Include="NuGet.Commands" Version="8.0.1" />
+    <PackageVersion Include="NuGet.Credentials" Version="8.0.1" />
+    <PackageVersion Include="NuGet.Packaging" Version="8.0.1" />
+    <PackageVersion Include="NuGet.ProjectModel" Version="8.0.1" />
+    <PackageVersion Include="NuGet.Protocol" Version="8.0.1" />
     <!-- Also the PowerShell the console requires at least, and the one the extension offers to install. -->
-    <PackageVersion Include="System.Management.Automation" Version="7.6.0" />
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
-    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.3" />
+    <PackageVersion Include="System.Management.Automation" Version="[7.6.0]">
+      <UpdatePolicy>None</UpdatePolicy>
+      <UpdateNote>Pinned for compatibility</UpdateNote>
+    </PackageVersion>
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="[10.0.15]">
+      <UpdatePolicy>None</UpdatePolicy>
+      <UpdateNote>Pinned since System.Management.Automation is pinned</UpdateNote>
+    </PackageVersion>
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
   </ItemGroup>
 </Project>

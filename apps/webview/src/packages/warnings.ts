@@ -36,6 +36,8 @@ export function describeWarning(warning: PlanWarningInfo): string {
       return `${id}: it is declared in an imported file, so ${file} now opts out of it instead.`;
     case PlanWarningKinds.frameworkMismatch:
       return `${id}: this version lists no framework compatible with ${warning.detail ?? "the target framework"} of ${projects}.`;
+    case PlanWarningKinds.partialGroupUpdate:
+      return `${id}: belongs to update group '${warning.detail ?? ""}', but ${list(warning.packages)} ${warning.packages.length === 1 ? "is" : "are"} not part of this update.`;
     default:
       return `${id}: ${warning.kind}${warning.detail === undefined ? "" : ` (${warning.detail})`}.`;
   }

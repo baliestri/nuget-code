@@ -18,6 +18,19 @@ describe("the version of PowerShell the console is built for", () => {
     expect(powershellVersion(props)).toBe("7.6.0");
   });
 
+  it("accepts exact bracketed versions, extra attributes, and child metadata elements", () => {
+    expect(
+      powershellVersion(
+        `<PackageVersion Include="System.Management.Automation" Version="[7.6.0]">
+          <UpdatePolicy>None</UpdatePolicy>
+        </PackageVersion>`
+      )
+    ).toBe("7.6.0");
+    expect(
+      powershellVersion('<PackageVersion Include="System.Management.Automation" Version="7.6.0" UpdatePolicy="None" />')
+    ).toBe("7.6.0");
+  });
+
   it("a file without it, or with a version that is not X.Y.Z, is refused", () => {
     expect(() => powershellVersion("<Project />")).toThrow("System.Management.Automation");
     expect(() =>

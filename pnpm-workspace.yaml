@@ -1,6 +1,7 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "docs"
 allowBuilds:
   # A dependency of the Tailwind CLI's watch mode. Its prebuilt binary is enough; nothing is compiled here.
   "@parcel/watcher": false
@@ -8,10 +9,18 @@ allowBuilds:
   esbuild: true
   keytar: true
   unrs-resolver: true
-# Versions with known vulnerabilities that the test runner of the editor (mocha, c8) still asks for. None of
-# them is in the VSIX. Each line goes away when the package that asks for the old version is updated.
+minimumReleaseAgeExclude:
+  - "@astrojs/internal-helpers@0.14.0"
+  - "@astrojs/markdown-satteri@0.5.0"
+  - "@astrojs/runtime@0.1.4"
+  - "@astrojs/vite-plugin-astro@0.1.5"
+  - astro@7.5.0
+# Versions with known vulnerabilities that dev, test, or docs tooling still asks for. None of them is in the
+# VSIX. Each line goes away when the package that asks for the old version is updated.
 overrides:
+  "cross-spawn@>=7.0.0 <7.1.1": ^7.1.1
+  "css-what@<8.1.0": ^8.1.0
   "diff@>=6.0.0 <8.0.3": ^8.0.3
   "glob@>=9.0.0 <14.0.2": ^14.0.2
-  "minimatch@>=7.0.0 <11.0.1": ^11.0.1
+  "minimatch@>=7.0.0 <11.0.10": ^11.0.10
   "serialize-javascript@<7.1.3": ^7.1.3

@@ -1,2 +1,20 @@
-# Shell scripts run inside Linux containers, whatever system they were checked out on.
-*.sh text eol=lf
+# Normalize text files to LF across platforms.
+* text=auto eol=lf
+
+# Binary assets.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.woff binary
+*.woff2 binary
+*.vsix binary
+*.nupkg binary
+*.snupkg binary
+*.dll binary
+*.exe binary
+*.so binary
+*.dylib binary

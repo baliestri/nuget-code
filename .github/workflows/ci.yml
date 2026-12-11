@@ -20,8 +20,83 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect changed paths
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      lint: ${{ (github.event_name != 'push' && github.event_name != 'pull_request') || steps.filter.outputs.lint == 'true' }}
+      docs: ${{ (github.event_name != 'push' && github.event_name != 'pull_request') || steps.filter.outputs.docs == 'true' }}
+      code: ${{ (github.event_name != 'push' && github.event_name != 'pull_request') || steps.filter.outputs.code == 'true' }}
+      targets: ${{ (github.event_name != 'push' && github.event_name != 'pull_request') || steps.filter.outputs.targets == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+        if: ${{ github.event_name == 'push' }}
+        with:
+          fetch-depth: 0
+
+      - id: filter
+        if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          base: ${{ github.ref_name }}
+          predicate-quantifier: some-with-excludes
+          filters: |
+            lint:
+              - '**/*.{ts,tsx,js,mjs,cjs,json,css,astro,md,yml,yaml}'
+              - '.oxlintrc.json'
+              - '.oxfmtrc.json'
+              - '.editorconfig'
+              - '!backend/**'
+              - '!CHANGELOG.md'
+              - '!pnpm-lock.yaml'
+            docs:
+              - 'docs/**'
+              - 'wiki/**'
+              - 'CHANGELOG.md'
+              - 'apps/extension/logo.png'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.node-version'
+              - '.github/workflows/ci.yml'
+              - '.github/workflows/docs.yml'
+            code:
+              - 'apps/**'
+              - '!apps/extension/README.md'
+              - 'packages/**'
+              - 'scripts/**'
+              - 'backend/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+              - 'tsconfig.base.json'
+              - 'vitest.shared.ts'
+              - '.oxlintrc.json'
+              - '.node-version'
+              - '.github/workflows/ci.yml'
+            targets:
+              - 'backend/**'
+              - 'apps/**'
+              - '!apps/extension/README.md'
+              - 'packages/**'
+              - 'scripts/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+              - 'tsconfig.base.json'
+              - '.node-version'
+              - '.github/workflows/ci.yml'
+              - '.github/workflows/build-target.yml'
+
   js:
     name: Lint, types and unit tests
+    needs: changes
+    if: ${{ needs.changes.outputs.lint == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -41,30 +116,46 @@ jobs:
 
       - run: pnpm format:check
 
-      - run: pnpm typecheck
+      - if: ${{ needs.changes.outputs.code == 'true' }}
+        run: pnpm typecheck
+
+      - if: ${{ needs.changes.outputs.code != 'true' && needs.changes.outputs.docs == 'true' }}
+        run: pnpm --filter @nuget-code/docs typecheck
+
+      - if: ${{ needs.changes.outputs.docs == 'true' }}
+        run: pnpm --filter @nuget-code/docs build
 
       # The tests that need no backend process. The contract tests run per target, against the published binary.
-      - run: pnpm exec vitest run --dir scripts
+      - if: ${{ needs.changes.outputs.code == 'true' }}
+        run: pnpm exec vitest run --dir scripts
 
-      - run: pnpm --filter @nuget-code/protocol test
+      - if: ${{ needs.changes.outputs.code == 'true' }}
+        run: pnpm --filter @nuget-code/protocol test
 
-      - run: pnpm --filter @nuget-code/bridge test
+      - if: ${{ needs.changes.outputs.code == 'true' }}
+        run: pnpm --filter @nuget-code/bridge test
 
-      - run: pnpm --filter @nuget-code/console-protocol test
+      - if: ${{ needs.changes.outputs.code == 'true' }}
+        run: pnpm --filter @nuget-code/console-protocol test
 
-      - run: pnpm --filter @nuget-code/webview test
+      - if: ${{ needs.changes.outputs.code == 'true' }}
+        run: pnpm --filter @nuget-code/webview test
 
-      - run: pnpm --filter nuget-code test
+      - if: ${{ needs.changes.outputs.code == 'true' }}
+        run: pnpm --filter nuget-code test
 
   targets:
     name: Targets
+    needs: changes
+    if: ${{ needs.changes.outputs.targets == 'true' }}
     uses: ./.github/workflows/build-target.yml
     with:
       ref: ${{ inputs.ref }}
 
   integration:
     name: Editor (${{ matrix.target }})
-    needs: targets
+    needs: [changes, targets]
+    if: ${{ needs.changes.outputs.targets == 'true' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

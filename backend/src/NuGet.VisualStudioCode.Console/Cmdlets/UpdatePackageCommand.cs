@@ -53,6 +53,10 @@ public sealed class UpdatePackageCommand : ChangeCmdlet {
   [ArgumentCompleter(typeof(SourceNameCompleter))]
   public string? Source { get; set; }
 
+  /// <summary>Ignores <c>UpdatePolicy</c> and <c>UpdateMinAge</c> metadata during bulk updates.</summary>
+  [Parameter]
+  public SwitchParameter IgnoreUpdatePolicy { get; set; }
+
   protected override void Run() {
     var bound = Bound();
     var project = RequiredTarget(Projects());
@@ -74,6 +78,11 @@ public sealed class UpdatePackageCommand : ChangeCmdlet {
     var package =
       referenced.FirstOrDefault(candidate => string.Equals(candidate.Id, Id, StringComparison.OrdinalIgnoreCase))
       ?? throw new ConsoleException($"{Id} is not installed in {project.Name}. Use Install-Package.");
+    if (string.IsNullOrEmpty(Version) &&
+        (!string.IsNullOrEmpty(package.UpdatePolicy) || (package.UpdateMinAge ?? 0) > 0)) {
+      WriteVerbose($"Ignoring update policy metadata on explicitly named package '{package.Id}'.");
+    }
+
     var version = string.IsNullOrEmpty(Version) ? Newest(package, project, bound) : Version;
     if (version is null ||
         string.Equals(version, package.ResolvedVersion ?? package.RequestedVersion,
@@ -95,19 +104,21 @@ public sealed class UpdatePackageCommand : ChangeCmdlet {
       return;
     }
 
+    var ignorePolicy = IgnoreUpdatePolicy.IsPresent;
+    var updatesById = FetchUpdatesIfNeeded(referenced, ignorePolicy);
+
     var changes = new List<Wire.Change>();
     foreach (var package in referenced) {
-      string? version;
-      try {
-        version = Newest(package, project, bound);
-      }
-      catch (ConsoleException exception) when (string.Equals(exception.Code, ConsoleException.INVALID_ARGUMENT,
-                                                 StringComparison.Ordinal)) {
-        // A version that is a range cannot be compared; the other packages are still updated.
-        WriteWarning(exception.Message);
+      if (!ignorePolicy &&
+          PolicyBound.IsNone(package.UpdatePolicy)) {
+        WriteVerbose($"Skipping {package.Id} because UpdatePolicy is None.");
         continue;
       }
 
+      var effectiveBound = ignorePolicy
+        ? bound
+        : PolicyBound.Stricter(bound, PolicyBound.From(package.UpdatePolicy));
+      var version = ResolveBulkVersion(package, project, effectiveBound, ignorePolicy, updatesById);
       if (version is not null) {
         changes.Add(new Wire.Change(UPDATE, package.Id, version, [project.Path]));
       }
@@ -126,6 +137,42 @@ public sealed class UpdatePackageCommand : ChangeCmdlet {
       new Wire.ChangesParams(changes),
       WireJsonContext.Default.ChangesParams
     );
+  }
+
+  private Dictionary<string, Wire.PackageLatest>? FetchUpdatesIfNeeded(IReadOnlyList<Wire.InstalledPackage> referenced,
+    bool ignorePolicy) {
+    if (ignorePolicy ||
+        !string.IsNullOrEmpty(Source) ||
+        !referenced.Any(package => (package.UpdateMinAge ?? 0) > 0 && !PolicyBound.IsNone(package.UpdatePolicy))) {
+      return null;
+    }
+
+    var updates = Ask(
+      ConsoleRequestNames.UPDATES,
+      new Wire.UpdatesParams(IncludePrerelease.IsPresent, false),
+      WireJsonContext.Default.UpdatesParams,
+      WireJsonContext.Default.Updates
+    );
+    WarnOf(updates.Failures);
+    return Wire.OrEmpty(updates.Packages).ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
+  }
+
+  private string? ResolveBulkVersion(Wire.InstalledPackage package, Wire.SolutionProject project,
+    VersionBound effectiveBound, bool ignorePolicy, Dictionary<string, Wire.PackageLatest>? updatesById) {
+    try {
+      return !ignorePolicy &&
+             (package.UpdateMinAge ?? 0) > 0 &&
+             updatesById is not null &&
+             updatesById.TryGetValue(package.Id, out var latest)
+        ? NewestWithMinAge(package, project, latest, effectiveBound)
+        : Newest(package, project, effectiveBound);
+    }
+    catch (ConsoleException exception) when (string.Equals(exception.Code, ConsoleException.INVALID_ARGUMENT,
+                                               StringComparison.Ordinal)) {
+      // A version that is a range cannot be compared; the other packages are still updated.
+      WriteWarning(exception.Message);
+      return null;
+    }
   }
 
   /// <summary>How far the update may go. The switches exclude each other and the version given.</summary>
@@ -150,6 +197,17 @@ public sealed class UpdatePackageCommand : ChangeCmdlet {
   private string? Newest(Wire.InstalledPackage package, Wire.SolutionProject project, VersionBound bound)
     => VersionChooser.Choose(VersionsOf(package.Id, Source, IncludePrerelease.IsPresent), VersionOf(package, project),
       bound, IncludePrerelease.IsPresent)?.Text;
+
+  private string? NewestWithMinAge(Wire.InstalledPackage package, Wire.SolutionProject project,
+    Wire.PackageLatest latest, VersionBound effectiveBound) {
+    var current = VersionOf(package, project);
+    var candidate = PolicyBound.Candidate(latest, current, package.UpdatePolicy, package.UpdateMinAge ?? 0, false);
+    if (candidate is null) {
+      return null;
+    }
+
+    return VersionChooser.Choose([candidate.Text], current, effectiveBound, IncludePrerelease.IsPresent)?.Text;
+  }
 
   private bool Agreed(Wire.SolutionProject project)
     => Force.IsPresent ||

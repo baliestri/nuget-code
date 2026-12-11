@@ -27,6 +27,18 @@ public sealed class ConsolePackage(string id, string? version, string projectNam
   /// <summary>The known vulnerabilities of this version; only with <c>-Vulnerable</c>.</summary>
   public IReadOnlyList<ConsoleAdvisory> Advisories { get; init; } = [];
 
+  /// <summary>The effective <c>UpdatePolicy</c> metadata (<c>all</c>, <c>minor</c>, <c>patch</c>, or <c>none</c>).</summary>
+  public string? UpdatePolicy { get; init; }
+
+  /// <summary>The <c>UpdateNote</c> metadata explaining a pin or policy.</summary>
+  public string? UpdateNote { get; init; }
+
+  /// <summary>The <c>UpdateMinAge</c> cooldown in days, when set.</summary>
+  public int? UpdateMinAge { get; init; }
+
+  /// <summary>The <c>UpdateGroup</c> name, when set.</summary>
+  public string? UpdateGroup { get; init; }
+
   public override string ToString()
     => Version is null ? Id : $"{Id} {Version}";
 }

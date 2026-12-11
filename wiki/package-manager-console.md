@@ -86,12 +86,13 @@ Get-Package                       # the packages the default project references
 Get-Package json                  # the ones whose id contains "json"
 Get-Package -ProjectName Lib
 Get-Package -Updates              # the ones with a newer version, with that version
+Get-Package -Updates -IgnoreUpdatePolicy
 Get-Package -Updates -IncludePrerelease
 Get-Package -Transitive           # also the ones that come with other packages
 Get-Package -Vulnerable           # the ones with known vulnerabilities
 ```
 
-Returns objects with `Id`, `Version`, `ProjectName`, `LatestVersion` (with `-Updates`), `IsTransitive`, `Via` and `Advisories` (with `-Vulnerable`). `Version` is the version the last restore resolved or, before a restore, the one the project asks for.
+Returns objects with `Id`, `Version`, `ProjectName`, `LatestVersion` (with `-Updates`), `IsTransitive`, `Via`, `Advisories` (with `-Vulnerable`), `UpdatePolicy`, `UpdateNote`, `UpdateMinAge` and `UpdateGroup`. `Version` is the version the last restore resolved or, before a restore, the one the project asks for. `-Updates` honours `UpdatePolicy` and `UpdateMinAge` unless `-IgnoreUpdatePolicy` is passed.
 
 Packages the SDK adds on its own are not listed. `-Vulnerable` includes the transitive packages, with or without `-Transitive`, and lists nothing while `nuget.audit.enabled` is off. A package source that fails to answer is a warning, and the answer of the others is still shown.
 
@@ -133,13 +134,14 @@ Update-Package Serilog -ToHighestMinor    # the newest with the same major
 Update-Package Serilog -ToHighestPatch    # the newest with the same major and minor
 Update-Package Serilog -Safe              # the same as -ToHighestPatch
 Update-Package -ProjectName App           # every package of App
+Update-Package -IgnoreUpdatePolicy        # ignore UpdatePolicy and UpdateMinAge during bulk update
 Update-Package                            # every package of the default project, after asking
 Update-Package -Reinstall                 # change no version; restore again
 ```
 
 `-Version`, `-ToHighestMinor`, `-ToHighestPatch` (or `-Safe`) and `-Reinstall` exclude each other. The bounds are measured from the version the project has: a package already at the newest version of its bound is left alone, and the cmdlet says so. Prereleases count only with `-IncludePrerelease`.
 
-Without an id, every package the project references is updated in one change. When neither an id nor `-ProjectName` is given, the cmdlet asks first, because the default project is easy to forget; `-Force` or `-Confirm:$false` skips the question. A package whose version is a range or a floating version, and was not restored, cannot be compared and is skipped with a warning.
+Without an id, every package the project references is updated in one change, honouring `UpdatePolicy` (skipping `None` and taking the stricter of the policy and any `-ToHighest*` switch) and `UpdateMinAge`; pass `-IgnoreUpdatePolicy` to override them. Naming a package explicitly (`Update-Package Serilog`) ignores `UpdatePolicy` and `UpdateMinAge`. When neither an id nor `-ProjectName` is given, the cmdlet asks first, because the default project is easy to forget; `-Force` or `-Confirm:$false` skips the question. A package whose version is a range or a floating version, and was not restored, cannot be compared and is skipped with a warning.
 
 `-Reinstall` restores the project with the `force` option of the backend, which discards what was resolved before.
 

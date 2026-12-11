@@ -9,6 +9,8 @@ import {
   buildRows,
   buildTransitiveRows,
   filterRows,
+  groupOutdatedCount,
+  groupUpdateChanges,
   sortRows,
   targetOptions,
   updateChanges,
@@ -333,5 +335,78 @@ describe("buildTransitiveRows", () => {
     expect(sortRows(rows, "alphabetical").map((row) => row.id)).toEqual(["Deep", "Inner"]);
     expect(sortRows(rows, "smart").map((row) => row.id)).toEqual(["Inner", "Deep"]);
     expect(filterRows(rows, "dee").map((row) => row.id)).toEqual(["Deep"]);
+  });
+});
+
+describe("update metadata (UpdatePolicy, UpdateNote, UpdateMinAge, UpdateGroup)", () => {
+  it("honors UpdatePolicy=none/minor/patch and UpdateMinAge per project use", () => {
+    const installedData = installed(
+      [
+        { ...pkg("Alpha", "1.2.0", "1.2.0"), updatePolicy: "minor", updateNote: "Stay on 1.x" },
+        { ...pkg("Beta", "1.0.0", "1.0.0"), updatePolicy: "none", updateNote: "Pinned" },
+        { ...pkg("Gamma", "1.0.0", "1.0.0"), updateMinAge: 7 }
+      ],
+      [{ ...pkg("Alpha", "2.1.0", "2.1.0"), updatePolicy: "patch" }]
+    );
+    const updatesData: PackagesUpdatesResult = {
+      packages: [
+        {
+          id: "Alpha",
+          versions: [{ feed: "nuget.org", version: "3.0.0" }],
+          lines: [
+            { feed: "nuget.org", line: "1", version: "1.5.0" },
+            { feed: "nuget.org", line: "2.1", version: "2.1.4" }
+          ]
+        },
+        {
+          id: "Beta",
+          versions: [{ feed: "nuget.org", version: "2.0.0" }]
+        },
+        {
+          id: "Gamma",
+          versions: [{ feed: "nuget.org", version: "1.2.0" }],
+          lines: [{ feed: "nuget.org", line: "*", version: "1.1.0", minAge: 7 }]
+        }
+      ],
+      failures: []
+    };
+
+    const result = rows({ installed: installedData, updates: updatesData });
+    const alpha = result.find((row) => row.id === "Alpha");
+    const beta = result.find((row) => row.id === "Beta");
+    const gamma = result.find((row) => row.id === "Gamma");
+
+    expect(alpha).toMatchObject({ hasUpdate: true, latest: "2.1.4", policy: "patch", note: "Stay on 1.x" });
+    expect(beta).toMatchObject({ hasUpdate: false, policy: "none", note: "Pinned" });
+    expect(beta?.latest).toBeUndefined();
+    expect(gamma).toMatchObject({ hasUpdate: true, latest: "1.1.0", minAge: 7 });
+
+    // updateChanges emits one change per distinct target version across projects on different lines.
+    expect(updateChanges(result, new Set(["Alpha", "Beta", "Gamma"]))).toEqual([
+      { kind: "update", id: "Alpha", version: "1.5.0", projects: [APP] },
+      { kind: "update", id: "Alpha", version: "2.1.4", projects: [LIB] },
+      { kind: "update", id: "Gamma", version: "1.1.0", projects: [APP] }
+    ]);
+  });
+
+  it("counts and builds changes for an UpdateGroup", () => {
+    const installedData = installed([
+      { ...pkg("xunit.core", "2.8.0", "2.8.0"), updateGroup: "xunit" },
+      { ...pkg("xunit.runner.visualstudio", "2.8.0", "2.8.0"), updateGroup: "xunit" },
+      { ...pkg("Serilog", "3.0.0", "3.0.0") }
+    ]);
+    const updatesData = updates(
+      ["xunit.core", ["nuget.org", "2.9.0"]],
+      ["xunit.runner.visualstudio", ["nuget.org", "2.9.0"]],
+      ["Serilog", ["nuget.org", "4.0.0"]]
+    );
+
+    const result = rows({ installed: installedData, updates: updatesData });
+
+    expect(groupOutdatedCount(result, "xunit")).toBe(2);
+    expect(groupUpdateChanges(result, "xunit")).toEqual([
+      { kind: "update", id: "xunit.core", version: "2.9.0", projects: [APP] },
+      { kind: "update", id: "xunit.runner.visualstudio", version: "2.9.0", projects: [APP] }
+    ]);
   });
 });

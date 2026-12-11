@@ -35,7 +35,96 @@ internal sealed class PackageChangePlanner(IReadOnlyList<EvaluatedProject> proje
       }
     }
 
+    WarnPartialGroupUpdates(plan, changes);
     return plan.Build();
+  }
+
+  private void WarnPartialGroupUpdates(PlanBuilder plan, IReadOnlyList<PackageChange> changes) {
+    var updatedByProject = UpdatedByProject(changes);
+    if (updatedByProject.Count == 0) {
+      return;
+    }
+
+    var reader = new PackageUpdateMetadataReader(files);
+    var issues =
+      new Dictionary<string, (string Group, HashSet<string> Projects, HashSet<string> Missing)>(
+        StringComparer.OrdinalIgnoreCase);
+
+    foreach (var (projectPath, updatedIds) in updatedByProject) {
+      var project = projects.FirstOrDefault(candidate => PathComparer.Equals(candidate.Info.Path, projectPath));
+      if (project is not null) {
+        CollectProjectGroupIssues(project, updatedIds, reader, issues);
+      }
+    }
+
+    foreach (var (packageId, issue) in issues)
+      plan.Warn(PlanWarningKinds.PARTIAL_GROUP_UPDATE, packageId, null, issue.Projects.ToList(),
+        issue.Missing.OrderBy(id => id, StringComparer.OrdinalIgnoreCase).ToList(), issue.Group);
+  }
+
+  private static Dictionary<string, HashSet<string>> UpdatedByProject(IReadOnlyList<PackageChange> changes) {
+    var updatedByProject = new Dictionary<string, HashSet<string>>(PathComparer);
+    foreach (var change in changes) {
+      if (!string.Equals(change.Kind, PackageChangeKinds.UPDATE, StringComparison.Ordinal)) {
+        continue;
+      }
+
+      foreach (var path in change.Projects) {
+        if (!updatedByProject.TryGetValue(path, out var ids)) {
+          ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+          updatedByProject[path] = ids;
+        }
+
+        ids.Add(change.Id);
+      }
+    }
+
+    return updatedByProject;
+  }
+
+  private static void CollectProjectGroupIssues(EvaluatedProject project, HashSet<string> updatedIds,
+    PackageUpdateMetadataReader reader,
+    Dictionary<string, (string Group, HashSet<string> Projects, HashSet<string> Missing)> issues) {
+    var groups = new Dictionary<string, (string Name, List<string> Members)>(StringComparer.OrdinalIgnoreCase);
+    var packageGroup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    foreach (var package in project.Packages) {
+      if (package.Implicit) {
+        continue;
+      }
+
+      var group = reader.Read(project.Info.Path, package.Id, project.Info.CentralPackageManagement).Group;
+      if (group is null) {
+        continue;
+      }
+
+      packageGroup[package.Id] = group;
+      if (!groups.TryGetValue(group, out var entry)) {
+        entry = (group, []);
+        groups[group] = entry;
+      }
+
+      entry.Members.Add(package.Id);
+    }
+
+    foreach (var updatedId in updatedIds) {
+      if (!packageGroup.TryGetValue(updatedId, out var group) ||
+          !groups.TryGetValue(group, out var entry)) {
+        continue;
+      }
+
+      var missing = entry.Members.Where(member => !updatedIds.Contains(member)).ToList();
+      if (missing.Count == 0) {
+        continue;
+      }
+
+      if (!issues.TryGetValue(updatedId, out var issue)) {
+        issue = (entry.Name, new HashSet<string>(PathComparer), new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        issues[updatedId] = issue;
+      }
+
+      issue.Projects.Add(project.Info.Path);
+      foreach (var member in missing) issue.Missing.Add(member);
+    }
   }
 
   private void PlanChange(PlanBuilder plan, EvaluatedProject project, PackageChange change) {

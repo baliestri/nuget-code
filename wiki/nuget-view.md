@@ -8,7 +8,9 @@ It has four tabs: [Packages](#packages-tab), [Sources](#sources-tab), [Folders](
 
 Every tab has a column of buttons on its left, the side bar. It always starts with **Restore** and ends with **NuGet Settings** and **Help**; the buttons in between belong to the tab.
 
-The screenshots on this page were taken from the development page of the view, with sample data, not from the editor.
+![NuGet Manager for VS Code in action](images/preview.gif)
+
+The preview above shows the view running in VS Code; the tab screenshots below were taken from the development page of the view, with sample data, not from the editor.
 
 ## Packages tab
 
@@ -42,6 +44,32 @@ The knowledge comes from the package sources that publish it, which nuget.org do
 
 Nothing is held back by a warning: a vulnerable version can be kept, and can be installed. `nuget.audit.enabled`, in [Settings](extension.md#settings), turns the check off.
 
+#### Update metadata (`UpdatePolicy`, `UpdateNote`, `UpdateMinAge`, `UpdateGroup`)
+
+Four optional item metadata properties are read only by this extension and ignored by MSBuild, NuGet and the SDK. Each can be written as an XML attribute or as a child element on a `<PackageReference>` or `<PackageVersion>`:
+
+```xml
+<PackageReference Include="Serilog" Version="3.1.1"
+                  UpdatePolicy="Minor"
+                  UpdateMinAge="7"
+                  UpdateGroup="logging"
+                  UpdateNote="4.x migration tracked in #123" />
+
+<PackageVersion Include="Polly" Version="8.4.0">
+  <UpdatePolicy>None</UpdatePolicy>
+  <UpdateNote>Pinned for resilience audit</UpdateNote>
+</PackageVersion>
+```
+
+| Metadata       | Values                          | Effect                                                                                                                                                                          |
+| -------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UpdatePolicy` | `All`, `Minor`, `Patch`, `None` | Controls which newer versions are suggested as updates (`All` is the default). `None` hides update suggestions while still querying feeds so the Version selector stays intact. |
+| `UpdateNote`   | Free text                       | Shown in the row's pin indicator tooltip and in the details panel.                                                                                                              |
+| `UpdateMinAge` | Non-negative integer (days)     | Only suggests versions published at least that many days ago. Feeds without publish dates are treated as eligible.                                                              |
+| `UpdateGroup`  | Group name (case-insensitive)   | Groups related packages: adds **Update group** to the context menu and details panel, and warns when only part of a group is updated.                                           |
+
+Precedence is project `PackageReference` > central `PackageVersion` (`Directory.Packages.props`) > imported `Directory.Build.props` / `Directory.Build.targets`. When two elements in the same file disagree, the more restrictive `UpdatePolicy` (`None > Patch > Minor > All`) and the larger `UpdateMinAge` win. Invalid values or MSBuild expressions (`$(...)`) fall back to the default and log a warning. None of these metadata properties block manual version selection in the details panel.
+
 Selecting a package shows its details on the other side:
 
 | Control                     | Description                                                                                                                                                     |
@@ -56,7 +84,7 @@ Selecting a package shows its details on the other side:
 
 The projects of the target are listed under the details, the ones that reference the package first, each with the version it has. A project that only has the package through another shows that version in parentheses and which of its packages brings it; it can install the package, which makes it a reference of its own, and has nothing to change or remove.
 
-A click applies the change at once; nothing asks for confirmation. Only one change or restore runs at a time: while one runs, a line under the lists says which step it is at and offers **Cancel**, and the other actions are disabled. Files that were already edited when an operation is cancelled stay edited.
+A click applies the change at once; nothing asks for confirmation. Only one change or restore runs at a time: while one runs, the editor's [status bar](extension.md#status-bar) shows which step it is at and offers **Cancel Operation** on hover, and the view's actions are disabled until it finishes. Files that were already edited when an operation is cancelled stay edited.
 
 When the change is done, the view shows only what went wrong: a restore that failed, a file that could not be written, a cancellation. A change can also do more than was asked, such as changing a version in `Directory.Packages.props` that other projects share. That is said in a notification of the editor, which can be silenced with **Don't Show Again**, and is always written to the output channel. See `nuget.notifications.operationWarnings` in [Settings](extension.md#settings).
 
@@ -69,6 +97,7 @@ The menu only has what applies to the package:
 | Item                                       | Shown for                                            | Description                                                                                                        |
 | ------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Update _package_ in _target_ from … to …   | An installed package with a newer version            | Moves the projects of the target to the newest version.                                                            |
+| Update group "_group_" (_n_ packages)      | A package in an `UpdateGroup` with updates available | Updates every outdated package in that group together.                                                             |
 | Remove _package_ from …                    | An installed package that is not added by the SDK    | Removes it from the projects of the target that have it.                                                           |
 | Show _version_ in File Explorer            | Each version that is restored                        | Shows the folder of that version, inside the global packages folder, in the file manager.                          |
 | Show All Package Versions in File Explorer | Every package                                        | Shows the folder of the package. A package that was never downloaded has none, and that is said in a notification. |

@@ -14,6 +14,7 @@ import {
   ProgressKinds,
   RestoreEngines,
   RestoreStates,
+  UpdatePolicies,
   VersionOriginKinds
 } from "./index";
 
@@ -47,6 +48,7 @@ describe("the protocol constants match the backend", () => {
     ["Feeds/ProgressKinds.cs", ProgressKinds],
     ["Feeds/FeedFailureKinds.cs", FeedFailureKinds],
     ["Feeds/AdvisorySeverities.cs", AdvisorySeverities],
+    ["Projects/UpdatePolicies.cs", UpdatePolicies],
     ["Projects/VersionOriginKinds.cs", VersionOriginKinds]
   ] as const)("%s", (file, constants) => {
     const expected = constantsOf(file);

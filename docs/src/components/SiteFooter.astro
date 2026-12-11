@@ -1,0 +1,131 @@
+---
+import logo from "@extension-assets/logo.png";
+import { DOC_REGISTRY, SITE_LINKS } from "../lib/docs";
+---
+
+<footer class="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+  <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="space-y-3">
+        <a href="/" class="inline-flex items-center gap-2 text-[var(--fg-primary)] no-underline">
+          <img src={logo.src} alt="" width={22} height={22} class="h-5.5 w-5.5 rounded-sm" />
+          <span class="text-sm font-semibold">NuGet Manager for VS Code</span>
+        </a>
+        <p class="text-xs leading-relaxed text-[var(--fg-muted)]">
+          Rider-inspired NuGet management backed by a NativeAOT .NET backend built on NuGet.Client. Works standalone in
+          VS Code, Cursor, Windsurf, and VSCodium.
+        </p>
+      </div>
+
+      <div>
+        <h2 class="mb-3 text-xs font-semibold tracking-wider text-[var(--fg-primary)] uppercase">Documentation</h2>
+        <ul class="space-y-2 text-sm">
+          {DOC_REGISTRY.map((doc) => (
+            <li>
+              <a
+                href={`/docs/${doc.slug}`}
+                class="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg-primary)]"
+              >
+                {doc.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="mb-3 text-xs font-semibold tracking-wider text-[var(--fg-primary)] uppercase">Install</h2>
+        <ul class="space-y-2 text-sm">
+          <li>
+            <a
+              href={SITE_LINKS.vscodeUri}
+              class="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg-primary)]"
+            >
+              Open in VS Code
+            </a>
+          </li>
+          <li>
+            <a
+              href={SITE_LINKS.vsMarketplace}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg-primary)]"
+            >
+              Visual Studio Marketplace
+            </a>
+          </li>
+          <li>
+            <a
+              href={SITE_LINKS.openVsx}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg-primary)]"
+            >
+              Open VSX Registry
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="mb-3 text-xs font-semibold tracking-wider text-[var(--fg-primary)] uppercase">Project</h2>
+        <ul class="space-y-2 text-sm">
+          <li>
+            <a
+              href={SITE_LINKS.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg-primary)]"
+            >
+              GitHub Repository
+            </a>
+          </li>
+          <li>
+            <a
+              href={SITE_LINKS.changelog}
+              class="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg-primary)]"
+            >
+              Changelog
+            </a>
+          </li>
+          <li>
+            <a
+              href={SITE_LINKS.issues}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg-primary)]"
+            >
+              Issues &amp; Bug Reports
+            </a>
+          </li>
+          <li>
+            <a
+              href={SITE_LINKS.license}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg-primary)]"
+            >
+              zlib/libpng License
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mt-10 flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6 text-xs text-[var(--fg-subtle)] sm:flex-row sm:items-center sm:justify-between">
+      <p>
+        Licensed under the{" "}
+        <a
+          href={SITE_LINKS.license}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="underline hover:text-[var(--fg-primary)]"
+        >
+          zlib/libpng License
+        </a>
+        . Copyright &copy; 2026 Bruno Sales.
+      </p>
+      <p>Modelled on the NuGet window of JetBrains Rider. Not affiliated with JetBrains.</p>
+    </div>
+  </div>
+</footer>

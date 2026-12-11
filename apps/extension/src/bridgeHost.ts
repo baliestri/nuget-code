@@ -16,6 +16,7 @@ import {
   type SessionState
 } from "@nuget-code/bridge";
 import type { InitializeResult, SolutionOpenResult } from "@nuget-code/protocol";
+import type { OperationTrack } from "./operationTracker";
 import { Commands, type SolutionState } from "./statusBar";
 
 type Call<M extends BackendMethod> = (api: BackendApi, params: BackendMethods[M]["params"]) => Promise<unknown>;
@@ -47,11 +48,27 @@ const calls: { readonly [M in BackendMethod]: Call<M> } = {
   clearFolders: (api, params) => api.clearFolders(params)
 };
 
+const TRACKED_OPERATIONS: Partial<Record<BackendMethod, { title: string; cancellable: boolean }>> = {
+  installPackage: { title: "Installing", cancellable: true },
+  updatePackages: { title: "Updating", cancellable: true },
+  removePackage: { title: "Removing", cancellable: true },
+  restore: { title: "Restoring", cancellable: true },
+  addSource: { title: "Updating sources", cancellable: false },
+  updateSource: { title: "Updating sources", cancellable: false },
+  removeSource: { title: "Updating sources", cancellable: false },
+  setSourceProperty: { title: "Updating sources", cancellable: false },
+  clearFolders: { title: "Clearing caches", cancellable: false }
+};
+
 /** Forwards the view's backend requests to the backend client, turning its failures into bridge errors. */
-export function createBackendHandler(api: BackendApi): BridgeHandlers["backend"] {
+export function createBackendHandler(api: BackendApi, track?: OperationTrack): BridgeHandlers["backend"] {
   return async (method, params) => {
+    const invoke = (): Promise<unknown> => (calls[method] as Call<BackendMethod>)(api, params as never);
+    const tracked = TRACKED_OPERATIONS[method];
     try {
-      return await (calls[method] as Call<BackendMethod>)(api, params as never);
+      return await (track !== undefined && tracked !== undefined
+        ? track(tracked.title, tracked.cancellable, invoke)
+        : invoke());
     } catch (error) {
       throw toBridgeError(error);
     }

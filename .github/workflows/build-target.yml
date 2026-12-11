@@ -95,7 +95,7 @@ jobs:
       - name: Install the PowerShell the console module is built for
         if: ${{ !matrix.alpine }}
         run: |
-          version="$(sed -n 's/.*Include="System.Management.Automation" Version="\([^"]*\)".*/\1/p' backend/Directory.Packages.props)"
+          version="$(sed -n 's/.*Include="System.Management.Automation" Version="\([^"]*\)".*/\1/p' backend/Directory.Packages.props | tr -d '[]')"
           dotnet tool install --global PowerShell --version "$version"
           if [ "$RUNNER_OS" = "Windows" ]; then
             echo "$USERPROFILE\\.dotnet\\tools" >> "$GITHUB_PATH"

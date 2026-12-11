@@ -23,7 +23,11 @@ internal static class Wire {
     string Id,
     string? RequestedVersion,
     string? ResolvedVersion,
-    bool Implicit
+    bool Implicit,
+    string? UpdatePolicy = null,
+    string? UpdateNote = null,
+    int? UpdateMinAge = null,
+    string? UpdateGroup = null
   );
 
   internal sealed record TransitivePackage(string Id, string ResolvedVersion, IReadOnlyList<string>? Via);
@@ -40,7 +44,13 @@ internal static class Wire {
 
   internal sealed record FeedVersion(string Feed, string Version);
 
-  internal sealed record PackageLatest(string Id, IReadOnlyList<FeedVersion>? Versions);
+  internal sealed record LineVersion(string Feed, string Line, string Version, int? MinAge = null);
+
+  internal sealed record PackageLatest(
+    string Id,
+    IReadOnlyList<FeedVersion>? Versions,
+    IReadOnlyList<LineVersion>? Lines = null
+  );
 
   internal sealed record Updates(IReadOnlyList<PackageLatest>? Packages, IReadOnlyList<FeedFailure>? Failures);
 

@@ -24,14 +24,16 @@ export const MODULE_FILES = [
  * is compiled against, the least it loads in, and the one the extension offers to install.
  */
 export function powershellVersion(props: string): string {
-  const match = /<PackageVersion\s+Include="System\.Management\.Automation"\s+Version="(\d+\.\d+\.\d+)"\s*\/>/.exec(
-    props
-  );
-  if (match === null) {
+  const match =
+    /<PackageVersion\s+[^>]*\bInclude="System\.Management\.Automation"[^>]*\bVersion="(?:\[(\d+\.\d+\.\d+)\]|(\d+\.\d+\.\d+))"[^>]*\/?>/.exec(
+      props
+    );
+  const version = match?.[1] ?? match?.[2];
+  if (version === undefined) {
     throw new Error("Directory.Packages.props has no version, as X.Y.Z, for System.Management.Automation.");
   }
 
-  return match[1]!;
+  return version;
 }
 
 /** Builds the module and replaces `destination` with its files and `version.json`. */

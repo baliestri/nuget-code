@@ -13,4 +13,5 @@ internal static class PlanWarningKinds {
   public const string CENTRAL_REMOVED = "centralRemoved";
   public const string REMOVE_ITEM = "removeItem";
   public const string FRAMEWORK_MISMATCH = "frameworkMismatch";
+  public const string PARTIAL_GROUP_UPDATE = "partialGroupUpdate";
 }

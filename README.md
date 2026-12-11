@@ -9,6 +9,8 @@ Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio
 
 ## What it looks like
 
+![NuGet Manager for VS Code in action](wiki/images/preview.gif)
+
 | Packages                                                                                             | Sources                                                                                   |
 | :--------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
 | <img src="wiki/images/view-packages.png" alt="The Packages tab with a package selected" width="460"> | <img src="wiki/images/view-sources.png" alt="The Sources tab with the feeds" width="460"> |
@@ -17,7 +19,7 @@ Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio
 | :------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
 | <img src="wiki/images/view-folders.png" alt="The Folders tab with the measured sizes" width="460"> | <img src="wiki/images/view-log.png" alt="The Log tab" width="460"> |
 
-The screenshots were taken from the development page of the view, with sample data. Every tab and control is described in [NuGet view](wiki/nuget-view.md).
+The preview above shows the extension in VS Code; the screenshots below were taken from the development page of the view, with sample data. Every tab and control is described in [NuGet view](wiki/nuget-view.md).
 
 ## What it does
 
@@ -29,6 +31,7 @@ The screenshots were taken from the development page of the view, with sample da
 - **Log.** What NuGet and the backend are doing, as it happens.
 - **Restore** with three engines: inside the backend, through MSBuild, or with `dotnet restore`.
 - **Central package management**, `Directory.Build.props`, version properties and `VersionOverride` are understood: a version is changed where it is declared.
+- **Update policies and metadata.** Control update suggestions per package with `UpdatePolicy` (`All | Minor | Patch | None`), `UpdateMinAge`, `UpdateGroup` and `UpdateNote` on `PackageReference` or `PackageVersion` (see [NuGet view](wiki/nuget-view.md)).
 - **Private feeds.** Credentials are asked for when a feed needs them and kept in the editor's secret storage, never in a `NuGet.config`.
 
 ## Requirements

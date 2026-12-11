@@ -81,6 +81,8 @@ interface LineProps {
   warning?: string | undefined;
   /** The package has known vulnerabilities: what to say about them, and whether the worst is high or critical. */
   shield?: { label: string; severe: boolean } | undefined;
+  /** A muted hint shown when update policy, minimum age, group, or note applies to the package. */
+  policyHint?: string | undefined;
 }
 
 /** One package in a list. The line is a button that shows the package's details. */
@@ -121,6 +123,14 @@ export function PackageLine(props: LineProps): ReactNode {
             </>
           )}
         </span>
+        {props.policyHint === undefined ? null : (
+          <i
+            role="img"
+            aria-label={props.policyHint}
+            title={props.policyHint}
+            className="codicon codicon-pin text-muted shrink-0"
+          />
+        )}
         {props.warning === undefined ? null : (
           <i
             role="img"

@@ -34,12 +34,13 @@ Selecting a solution replaces the open one. If it cannot be opened, the error fr
 
 ## Status bar
 
-One item, on the left, that says the state of the backend. Its tooltip says it in a sentence.
+One item, on the left, that shows the state of the backend, the open solution and any running operation. Hovering it opens an interactive tooltip with the extension version, the backend and .NET SDK status, quick commands (**Open NuGet View**, **Restore Solution**, **Select Solution**, **Open Package Manager Console**, **Open Output**, **Restart Backend**) and, while a cancellable operation runs, **Cancel Operation**.
 
 | State                                             | Text                                   | A click              |
 | ------------------------------------------------- | -------------------------------------- | -------------------- |
 | The backend is starting                           | `$(sync~spin) NuGet: starting…`        | Opens the view       |
 | The backend is running and is opening a solution  | `$(sync~spin) NuGet: opening…`         | Opens the view       |
+| An operation is running                           | `$(sync~spin) NuGet: <step>…`          | Opens the view       |
 | The backend is running, with a solution open      | `$(package) <file name>`               | Opens the view       |
 | The backend is running, with no solution selected | `$(package) NuGet: select a solution`  | Selects a solution   |
 | The backend is stopped                            | `$(error) NuGet: stopped`, as an error | Restarts the backend |
@@ -58,7 +59,8 @@ The **PMC** button of the view, and the command below, open the [Package Manager
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `NuGet: Open`                         | Shows the view.                                                                                               |
 | `NuGet: Select Solution`              | Lists the solutions of the workspace.                                                                         |
-| `NuGet: Restore`                      | Restores the open solution. The notification can cancel it.                                                   |
+| `NuGet: Restore`                      | Restores the open solution, showing progress in the [status bar](#status-bar).                                |
+| `NuGet: Cancel Operation`             | Cancels the package change or restore currently running in the backend.                                       |
 | `NuGet: Restart Backend`              | Stops the backend process and starts a new one.                                                               |
 | `NuGet: Show Log`                     | Shows the NuGet output channel.                                                                               |
 | `NuGet: Clear Saved Credentials`      | Deletes the credentials the extension stored and lets the backend ask for them again.                         |
@@ -78,9 +80,8 @@ A restore that succeeds shows a short message in the status bar. One that fails 
 | `nuget.backend.path`                    | empty      | Another backend to run, for developing the extension: an executable, or a `.dll` run with `dotnet`.                                                        |
 | `nuget.notifications.operationWarnings` | `true`     | Show a notification when a package change did more than was asked.                                                                                         |
 | `nuget.audit.enabled`                   | `true`     | Check the packages of the solution, transitive ones included, for known vulnerabilities. See [Known vulnerabilities](nuget-view.md#known-vulnerabilities). |
-
-| `nuget.console.enabled` | `true` | Offer the [Package Manager Console](package-manager-console.md). When off, its button and its command are hidden and no console is opened. |
-| `nuget.console.powershellPath` | empty | The PowerShell 7 executable the console runs in. When empty, `pwsh` is looked for in `PATH` and then among the .NET global tools. |
+| `nuget.console.enabled`                 | `true`     | Offer the [Package Manager Console](package-manager-console.md). When off, its button and its command are hidden and no console is opened.                 |
+| `nuget.console.powershellPath`          | empty      | The PowerShell 7 executable the console runs in. When empty, `pwsh` is looked for in `PATH` and then among the .NET global tools.                          |
 
 A package change can do more than was asked: updating a version that `Directory.Packages.props` shares changes it for every project that uses it, for example. The sentences that say so are always written to the output channel. A notification shows the first one, and how many more there are, with **Show Log** and **Don't Show Again**; the latter turns `nuget.notifications.operationWarnings` off in the user settings.
 

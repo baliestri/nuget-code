@@ -38,6 +38,10 @@ public sealed class GetPackageCommand : ProjectCmdlet {
   [Parameter]
   public SwitchParameter Vulnerable { get; set; }
 
+  /// <summary>Ignores <c>UpdatePolicy</c> and <c>UpdateMinAge</c> metadata when checking for updates.</summary>
+  [Parameter]
+  public SwitchParameter IgnoreUpdatePolicy { get; set; }
+
   protected override void Run() {
     var projects = Projects();
     var target = Target(projects);
@@ -52,7 +56,12 @@ public sealed class GetPackageCommand : ProjectCmdlet {
       packages.AddRange(Wire.OrEmpty(project.Packages)
         // A package the SDK adds on its own cannot be changed, and is not listed.
         .Where(package => !package.Implicit)
-        .Select(package => new ConsolePackage(package.Id, package.ResolvedVersion ?? package.RequestedVersion, name)));
+        .Select(package => new ConsolePackage(package.Id, package.ResolvedVersion ?? package.RequestedVersion, name) {
+          UpdatePolicy = package.UpdatePolicy,
+          UpdateNote = package.UpdateNote,
+          UpdateMinAge = package.UpdateMinAge,
+          UpdateGroup = package.UpdateGroup
+        }));
       if (Transitive.IsPresent ||
           Vulnerable.IsPresent) {
         packages.AddRange(Wire.OrEmpty(project.Transitive).Select(package
@@ -82,22 +91,50 @@ public sealed class GetPackageCommand : ProjectCmdlet {
   }
 
   private List<ConsolePackage> WithUpdates(List<ConsolePackage> packages) {
-    var latest = new Dictionary<string, PackageVersion>(StringComparer.OrdinalIgnoreCase);
-    Gather(false);
+    var latestById = new Dictionary<string, Wire.PackageLatest>(StringComparer.OrdinalIgnoreCase);
+    var transitiveLatestById = new Dictionary<string, Wire.PackageLatest>(StringComparer.OrdinalIgnoreCase);
+    Gather(false, latestById);
     if (packages.Exists(package => package.IsTransitive)) {
-      Gather(true);
+      Gather(true, transitiveLatestById);
     }
 
-    return packages
-      .Where(package => latest.TryGetValue(package.Id, out var newest) &&
-                        PackageVersion.TryParse(package.Version, out var current) &&
-                        newest.IsNewerThan(current))
-      .Select(package => new ConsolePackage(package.Id, package.Version, package.ProjectName) {
-        LatestVersion = latest[package.Id].Text, IsTransitive = package.IsTransitive, Via = package.Via
-      })
-      .ToList();
+    var results = new List<ConsolePackage>();
+    foreach (var package in packages) {
+      if (!PackageVersion.TryParse(package.Version, out var current)) {
+        continue;
+      }
 
-    void Gather(bool transitive) {
+      var map = package.IsTransitive ? transitiveLatestById : latestById;
+      if (!map.TryGetValue(package.Id, out var known)) {
+        continue;
+      }
+
+      var candidate = PolicyBound.Candidate(
+        known,
+        current,
+        package.IsTransitive ? null : package.UpdatePolicy,
+        package.IsTransitive ? 0 : package.UpdateMinAge ?? 0,
+        IgnoreUpdatePolicy.IsPresent || package.IsTransitive
+      );
+      if (candidate is null ||
+          !candidate.IsNewerThan(current)) {
+        continue;
+      }
+
+      results.Add(new ConsolePackage(package.Id, package.Version, package.ProjectName) {
+        LatestVersion = candidate.Text,
+        IsTransitive = package.IsTransitive,
+        Via = package.Via,
+        UpdatePolicy = package.UpdatePolicy,
+        UpdateNote = package.UpdateNote,
+        UpdateMinAge = package.UpdateMinAge,
+        UpdateGroup = package.UpdateGroup
+      });
+    }
+
+    return results;
+
+    void Gather(bool transitive, Dictionary<string, Wire.PackageLatest> target) {
       var updates = Ask(
         ConsoleRequestNames.UPDATES,
         new Wire.UpdatesParams(IncludePrerelease.IsPresent, transitive),
@@ -105,13 +142,7 @@ public sealed class GetPackageCommand : ProjectCmdlet {
         WireJsonContext.Default.Updates
       );
       WarnOf(updates.Failures);
-      foreach (var package in Wire.OrEmpty(updates.Packages)) {
-        foreach (var version in Wire.OrEmpty(package.Versions))
-          if (PackageVersion.TryParse(version.Version, out var parsed) &&
-              (!latest.TryGetValue(package.Id, out var known) || parsed.IsNewerThan(known))) {
-            latest[package.Id] = parsed;
-          }
-      }
+      foreach (var package in Wire.OrEmpty(updates.Packages)) target[package.Id] = package;
     }
   }
 
@@ -133,7 +164,11 @@ public sealed class GetPackageCommand : ProjectCmdlet {
         LatestVersion = pair.package.LatestVersion,
         IsTransitive = pair.package.IsTransitive,
         Via = pair.package.Via,
-        Advisories = pair.found
+        Advisories = pair.found,
+        UpdatePolicy = pair.package.UpdatePolicy,
+        UpdateNote = pair.package.UpdateNote,
+        UpdateMinAge = pair.package.UpdateMinAge,
+        UpdateGroup = pair.package.UpdateGroup
       })
       .ToList();
   }

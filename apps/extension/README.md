@@ -2,13 +2,15 @@
 
 A NuGet package manager for .NET solutions, with the workflow of the NuGet window of **JetBrains Rider**: installed packages and their updates on one side, the details and the projects on the other, and one click to install, update or remove.
 
-![The Packages tab: the packages to update, the installed packages and the details of the selected one](https://raw.githubusercontent.com/baliestri/nuget-code/main/wiki/images/view-packages.png)
+![NuGet Manager for VS Code in action](https://raw.githubusercontent.com/baliestri/nuget-code/main/wiki/images/preview.gif)
 
 It does not shell out to `dotnet list package` and parse the answer. A native backend, built on the NuGet client libraries, reads your solution, your `NuGet.config` files and your feeds the way NuGet itself does.
 
 ## Packages
 
 See what every project references, and act on it.
+
+![The Packages tab: the packages to update, the installed packages and the details of the selected one](https://raw.githubusercontent.com/baliestri/nuget-code/main/wiki/images/view-packages.png)
 
 - **Installed** lists the packages of the whole solution, or of one project, with the versions in use.
 - **Packages to Update** gathers the ones with a newer version. Tick some or all of them and update them together.
@@ -19,7 +21,7 @@ See what every project references, and act on it.
 
 A click applies the change and restores; nothing asks first. If the change reached further than you asked, because the version is shared by other projects, you are told afterwards.
 
-Versions are changed **where they are declared**: in the project, in `Directory.Packages.props` with central package management, in a `VersionOverride`, in a property, in an imported `.props` file.
+Versions are changed **where they are declared**: in the project, in `Directory.Packages.props` with central package management, in a `VersionOverride`, in a property, in an imported `.props` file. You can also control update suggestions per package using extension-only `UpdatePolicy`, `UpdateMinAge`, `UpdateGroup` and `UpdateNote` metadata.
 
 ## Sources
 
