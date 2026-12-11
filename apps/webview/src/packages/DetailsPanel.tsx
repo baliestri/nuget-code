@@ -1,4 +1,4 @@
-import type { AdvisoryInfo, ProjectInfo } from "@nuget-code/protocol";
+import { UpdatePolicies, type AdvisoryInfo, type ProjectInfo } from "@nuget-code/protocol";
 import { useState, type ReactNode } from "react";
 import { Placeholder } from "../app/Placeholder";
 import { useBridge } from "../bridge/BridgeContext";
@@ -34,6 +34,9 @@ interface DetailsPanelProps {
   onInstall(projects: readonly string[], version: string): void;
   onUpdate(projects: readonly string[], version: string): void;
   onRemove(projects: readonly string[]): void;
+  /** Number of packages in this row's update group that have an eligible update. */
+  groupOutdatedCount?: number | undefined;
+  onUpdateGroup?: ((group: string) => void) | undefined;
 }
 
 /** What is known about one package, and what can be done with it in each project of the target. */
@@ -52,6 +55,10 @@ export function DetailsPanel(props: DetailsPanelProps): ReactNode {
   const toInstall = actions.filter((action) => action.canInstall).map((action) => action.path);
   const toUpdate = actions.filter((action) => action.canUpdate).map((action) => action.path);
   const toRemove = actions.filter((action) => action.canRemove).map((action) => action.path);
+  const row = props.row;
+  const hasMetadata =
+    row !== undefined &&
+    (row.policy !== UpdatePolicies.all || row.minAge > 0 || row.group !== undefined || row.note !== undefined);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
@@ -104,6 +111,37 @@ export function DetailsPanel(props: DetailsPanelProps): ReactNode {
           onClick={() => props.onRemove(toRemove)}
         />
       </div>
+
+      {hasMetadata ? (
+        <section aria-label="Update policy" className="bg-surface flex flex-col gap-0.5 rounded px-2 py-1.5">
+          {row.policy === UpdatePolicies.none ? (
+            <p className="text-muted">
+              Update suggestions are hidden (UpdatePolicy=&quot;None&quot;). Manual updates still work.
+            </p>
+          ) : row.policy === UpdatePolicies.minor ? (
+            <p className="text-muted">Only minor and patch updates are suggested (UpdatePolicy=&quot;Minor&quot;).</p>
+          ) : row.policy === UpdatePolicies.patch ? (
+            <p className="text-muted">Only patch updates are suggested (UpdatePolicy=&quot;Patch&quot;).</p>
+          ) : null}
+          {row.minAge > 0 ? (
+            <p className="text-muted">
+              Only versions published at least {row.minAge} {row.minAge === 1 ? "day" : "days"} ago are suggested
+              (UpdateMinAge=&quot;{row.minAge}&quot;).
+            </p>
+          ) : null}
+          {row.group === undefined ? null : (
+            <p className="text-muted flex flex-wrap items-center gap-2">
+              <span>Update group: {row.group}</span>
+              {(props.groupOutdatedCount ?? 0) > 0 && props.onUpdateGroup !== undefined ? (
+                <LinkButton onClick={() => props.onUpdateGroup!(row.group!)}>
+                  Update group ({props.groupOutdatedCount} {props.groupOutdatedCount === 1 ? "package" : "packages"})
+                </LinkButton>
+              ) : null}
+            </p>
+          )}
+          {row.note === undefined ? null : <p className="text-muted">Note: {row.note}</p>}
+        </section>
+      ) : null}
 
       {props.advisories.length === 0 ? null : (
         <section aria-label="Vulnerabilities" className="flex flex-col gap-1">

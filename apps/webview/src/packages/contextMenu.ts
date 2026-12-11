@@ -6,6 +6,7 @@ import { advisoryName } from "./vulnerabilities";
 /** What an item of the package menu does. */
 export type PackageMenuAction =
   | { kind: "update"; id: string }
+  | { kind: "updateGroup"; group: string }
   | { kind: "remove"; id: string; projects: readonly string[] }
   | { kind: "openFolder"; path: string }
   | { kind: "openExternal"; url: string }
@@ -30,6 +31,8 @@ export interface PackageMenuInput {
   globalPackagesFolder: string | undefined;
   /** An operation is running: nothing that changes packages can be started. */
   busy: boolean;
+  /** Number of packages in this row's update group that have an eligible update. */
+  groupOutdatedCount?: number | undefined;
 }
 
 /** The keys that open the menu and do what some of its items do, as the menu and the hint show them. */
@@ -80,6 +83,17 @@ export function packageMenu(input: PackageMenuInput): MenuEntry<PackageMenuActio
       icon: "arrow-circle-up",
       disabled: input.busy,
       action: { kind: "update", id }
+    });
+  }
+
+  if (row?.group !== undefined && (input.groupOutdatedCount ?? 0) > 0) {
+    const count = input.groupOutdatedCount!;
+    changes.push({
+      kind: "item",
+      label: `Update group "${row.group}" (${count} ${count === 1 ? "package" : "packages"})`,
+      icon: "arrow-circle-up",
+      disabled: input.busy,
+      action: { kind: "updateGroup", group: row.group }
     });
   }
 

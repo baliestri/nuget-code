@@ -1,11 +1,13 @@
 import {
   PackageChangeKinds,
+  UpdatePolicies,
   type PackageChangeParams,
   type PackagesInstalledResult,
   type PackagesUpdatesResult,
-  type ProjectInfo
+  type ProjectInfo,
+  type UpdatePolicy
 } from "@nuget-code/protocol";
-import { compareVersionTexts, isNewer, isPrerelease, newestVersion, parseVersion } from "../lib/nugetVersion";
+import { compareVersionTexts, isNewer, isPrerelease, lineKey, newestVersion, parseVersion } from "../lib/nugetVersion";
 
 /** One project's use of a package. */
 export interface PackageUse {
@@ -17,6 +19,12 @@ export interface PackageUse {
   resolved?: string;
   restored: boolean;
   implicit: boolean;
+  policy: UpdatePolicy;
+  note?: string;
+  minAge: number;
+  group?: string;
+  /** The eligible update target for this specific project use, honoring its policy and minimum release age. */
+  candidate?: string;
 }
 
 /** One line of the installed list: a package, across the projects of the target that use it. */
@@ -28,9 +36,17 @@ export interface PackageRow {
   /** Added by the SDK in every project that has it: there is no declaration to change. */
   implicit: boolean;
   restored: boolean;
-  /** The newest version on the feeds considered. */
+  /** The newest eligible update version across the projects of this row. */
   latest?: string;
   hasUpdate: boolean;
+  /** Most restrictive policy among non-implicit uses of this row. */
+  policy: UpdatePolicy;
+  /** Combined distinct update notes across non-implicit uses of this row. */
+  note?: string;
+  /** Largest minimum release age (in days) among non-implicit uses of this row. */
+  minAge: number;
+  /** Update group declared on non-implicit uses of this row. */
+  group?: string;
 }
 
 export interface RowsInput {
@@ -46,6 +62,37 @@ export interface RowsInput {
 
 const sameText = (left: string, right: string): boolean => left.toLowerCase() === right.toLowerCase();
 
+const policyRank = (policy: UpdatePolicy): number => {
+  switch (policy) {
+    case UpdatePolicies.none:
+      return 3;
+    case UpdatePolicies.patch:
+      return 2;
+    case UpdatePolicies.minor:
+      return 1;
+    default:
+      return 0;
+  }
+};
+
+function mostRestrictivePolicy(uses: readonly PackageUse[]): UpdatePolicy {
+  let best: UpdatePolicy = UpdatePolicies.all;
+  let bestRank = 0;
+  for (const use of uses) {
+    if (use.implicit) {
+      continue;
+    }
+
+    const rank = policyRank(use.policy);
+    if (rank > bestRank) {
+      best = use.policy;
+      bestRank = rank;
+    }
+  }
+
+  return best;
+}
+
 /** The installed packages of the target, one row per package id. */
 export function buildRows(input: RowsInput): PackageRow[] {
   const byId = new Map<string, { id: string; uses: PackageUse[] }>();
@@ -60,23 +107,45 @@ export function buildRows(input: RowsInput): PackageRow[] {
       const key = item.id.toLowerCase();
       const entry = byId.get(key) ?? { id: item.id, uses: [] };
       byId.set(key, entry);
-      entry.uses.push({
+      const use: PackageUse = {
         path: project.projectPath,
         name,
         restored: item.restored,
         implicit: item.implicit,
+        policy: item.updatePolicy ?? UpdatePolicies.all,
+        minAge: item.updateMinAge ?? 0,
         ...(item.requestedVersion === undefined ? {} : { requested: item.requestedVersion }),
-        ...(item.resolvedVersion === undefined ? {} : { resolved: item.resolvedVersion })
-      });
+        ...(item.resolvedVersion === undefined ? {} : { resolved: item.resolvedVersion }),
+        ...(item.updateNote === undefined ? {} : { note: item.updateNote }),
+        ...(item.updateGroup === undefined ? {} : { group: item.updateGroup })
+      };
+      const candidate = candidateFor(use, item.id, input);
+      if (candidate !== undefined) {
+        use.candidate = candidate;
+      }
+
+      entry.uses.push(use);
     }
   }
 
   return [...byId.values()].map(({ id, uses }) => {
     const implicit = uses.every((use) => use.implicit);
-    const latest = latestOf(id, input);
+    const explicitUses = uses.filter((use) => !use.implicit);
+    const policy = mostRestrictivePolicy(uses);
+    const candidates = explicitUses.flatMap((use) => (use.candidate === undefined ? [] : [use.candidate]));
+    const latest =
+      candidates.length > 0
+        ? newestVersion(candidates)
+        : policy === UpdatePolicies.none
+          ? undefined
+          : latestOf(id, input);
     const versions = [...new Set(uses.map(shownVersion).filter((version) => version !== undefined))].sort(
       compareVersionTexts
     );
+    const notes = [...new Set(explicitUses.flatMap((use) => (use.note === undefined ? [] : [use.note])))];
+    const note = notes.length === 0 ? undefined : notes.join(" · ");
+    const minAge = explicitUses.reduce((max, use) => Math.max(max, use.minAge), 0);
+    const group = explicitUses.find((use) => use.group !== undefined)?.group;
     return {
       id,
       versions,
@@ -84,7 +153,11 @@ export function buildRows(input: RowsInput): PackageRow[] {
       implicit,
       restored: uses.every((use) => use.restored),
       ...(latest === undefined ? {} : { latest }),
-      hasUpdate: !implicit && latest !== undefined && uses.some((use) => isOutdated(use, latest))
+      hasUpdate: !implicit && candidates.length > 0,
+      policy,
+      ...(note === undefined ? {} : { note }),
+      minAge,
+      ...(group === undefined ? {} : { group })
     };
   });
 }
@@ -106,9 +179,40 @@ function comparableVersion(use: PackageUse): string | undefined {
   return use.requested !== undefined && parseVersion(use.requested) !== undefined ? use.requested : undefined;
 }
 
-function isOutdated(use: PackageUse, latest: string): boolean {
+function candidateFor(use: PackageUse, id: string, input: RowsInput): string | undefined {
+  if (use.implicit || use.policy === UpdatePolicies.none) {
+    return undefined;
+  }
+
   const current = comparableVersion(use);
-  return !use.implicit && current !== undefined && isNewer(latest, current);
+  if (current === undefined) {
+    return undefined;
+  }
+
+  const known = input.updates?.packages.find((item) => sameText(item.id, id));
+  if (known === undefined) {
+    return undefined;
+  }
+
+  let pool: readonly { feed: string; version: string }[];
+  if (use.policy === UpdatePolicies.all && use.minAge === 0) {
+    pool = known.versions;
+  } else {
+    const line = use.policy === UpdatePolicies.all ? "*" : lineKey(use.policy, current);
+    if (line === undefined) {
+      return undefined;
+    }
+
+    pool = (known.lines ?? []).filter((entry) => entry.line === line && (entry.minAge ?? 0) === use.minAge);
+  }
+
+  const best = newestVersion(
+    pool
+      .filter((item) => input.feed === null || sameText(item.feed, input.feed))
+      .map((item) => item.version)
+      .filter((version) => input.prerelease || !isPrerelease(version))
+  );
+  return best !== undefined && isNewer(best, current) ? best : undefined;
 }
 
 function latestOf(id: string, input: RowsInput): string | undefined {
@@ -216,16 +320,47 @@ export function filterRows<T extends Listed>(rows: readonly T[], query: string):
   return text === "" ? [...rows] : rows.filter((row) => row.id.toLowerCase().includes(text));
 }
 
-/** One update per selected package, to its newest version, in every project of the target that declares it. */
+/**
+ * One update per distinct target version of each selected package, so projects on different version lines
+ * or policies each move to their own eligible version.
+ */
 export function updateChanges(rows: readonly PackageRow[], selected: ReadonlySet<string>): PackageChangeParams[] {
-  return rows
-    .filter((row) => selected.has(row.id) && row.latest !== undefined && !row.implicit)
-    .map((row) => ({
-      kind: PackageChangeKinds.update,
-      id: row.id,
-      version: row.latest!,
-      projects: row.projects.filter((use) => !use.implicit).map((use) => use.path)
-    }));
+  const changes: PackageChangeParams[] = [];
+  for (const row of rows) {
+    if (!selected.has(row.id) || row.implicit) {
+      continue;
+    }
+
+    const byTarget = new Map<string, string[]>();
+    for (const use of row.projects) {
+      if (use.implicit || use.candidate === undefined) {
+        continue;
+      }
+
+      const paths = byTarget.get(use.candidate) ?? [];
+      paths.push(use.path);
+      byTarget.set(use.candidate, paths);
+    }
+
+    for (const [version, projects] of byTarget) {
+      changes.push({ kind: PackageChangeKinds.update, id: row.id, version, projects });
+    }
+  }
+
+  return changes;
+}
+
+/** How many packages in `group` currently have an eligible update available. */
+export function groupOutdatedCount(rows: readonly PackageRow[], group: string): number {
+  return rows.filter((row) => row.group !== undefined && sameText(row.group, group) && row.hasUpdate).length;
+}
+
+/** All update changes for every outdated package belonging to `group`. */
+export function groupUpdateChanges(rows: readonly PackageRow[], group: string): PackageChangeParams[] {
+  const ids = new Set(
+    rows.filter((row) => row.group !== undefined && sameText(row.group, group) && row.hasUpdate).map((row) => row.id)
+  );
+  return updateChanges(rows, ids);
 }
 
 export interface TargetOption {

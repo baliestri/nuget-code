@@ -105,3 +105,13 @@ export function isNewer(candidate: string, current: string): boolean {
   const b = parseVersion(current);
   return a !== undefined && b !== undefined && compareVersions(a, b) > 0;
 }
+
+/** The version-line key (`"<major>"` for minor, `"<major>.<minor>"` for patch) of a plain version. */
+export function lineKey(policy: "minor" | "patch", version: string): string | undefined {
+  const parsed = parseVersion(version);
+  if (parsed === undefined) {
+    return undefined;
+  }
+
+  return policy === "minor" ? String(parsed.numbers[0]) : `${parsed.numbers[0]}.${parsed.numbers[1]}`;
+}
