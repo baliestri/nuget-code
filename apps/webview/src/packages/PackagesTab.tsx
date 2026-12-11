@@ -22,6 +22,8 @@ import {
   buildRows,
   buildTransitiveRows,
   filterRows,
+  groupOutdatedCount,
+  groupUpdateChanges,
   sortRows,
   targetOptions,
   updateChanges,
@@ -181,6 +183,12 @@ export function PackagesTab(): ReactNode {
       setChecked(new Set());
     }
   };
+  const updateGroup = (group: string): void => {
+    const changes = groupUpdateChanges(allRows, group);
+    if (changes.length > 0) {
+      change("Update", changes, () => bridge.backend("updatePackages", { changes }));
+    }
+  };
   const install = (id: string, paths: readonly string[], version: string): void => {
     change("Install", [{ kind: PackageChangeKinds.install, id, version, projects: paths }], () =>
       bridge.backend("installPackage", { id, version, projects: paths })
@@ -192,19 +200,22 @@ export function PackagesTab(): ReactNode {
     );
   };
 
+  const menuRow =
+    menu === undefined ? undefined : allRows.find((row) => row.id.toLowerCase() === menu.id.toLowerCase());
   const menuEntries =
     menu === undefined
       ? []
       : packageMenu({
           id: menu.id,
-          row: allRows.find((row) => row.id.toLowerCase() === menu.id.toLowerCase()),
+          row: menuRow,
           transitive: allTransitive.find((row) => row.id.toLowerCase() === menu.id.toLowerCase()),
           advisories: advisoriesOf(menu.id),
           targetName,
           details: menuDetails.data,
           feeds: sources.data?.effective ?? [],
           globalPackagesFolder: sources.data?.globalPackagesFolder,
-          busy: operation.running
+          busy: operation.running,
+          groupOutdatedCount: menuRow?.group === undefined ? undefined : groupOutdatedCount(allRows, menuRow.group)
         });
 
   const openMenu = (id: string, at: { x: number; y: number }): void => {
@@ -221,6 +232,9 @@ export function PackagesTab(): ReactNode {
 
         break;
       }
+      case "updateGroup":
+        updateGroup(action.group);
+        break;
       case "remove":
         remove(action.id, action.projects);
         break;
@@ -428,6 +442,10 @@ export function PackagesTab(): ReactNode {
               onInstall={(paths, version) => install(selectedId, paths, version)}
               onUpdate={(paths, version) => update(selectedId, paths, version)}
               onRemove={(paths) => remove(selectedId, paths)}
+              groupOutdatedCount={
+                selectedRow?.group === undefined ? undefined : groupOutdatedCount(allRows, selectedRow.group)
+              }
+              onUpdateGroup={updateGroup}
             />
           )}
         </section>

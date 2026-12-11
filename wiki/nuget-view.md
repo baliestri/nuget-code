@@ -44,6 +44,32 @@ The knowledge comes from the package sources that publish it, which nuget.org do
 
 Nothing is held back by a warning: a vulnerable version can be kept, and can be installed. `nuget.audit.enabled`, in [Settings](extension.md#settings), turns the check off.
 
+#### Update metadata (`UpdatePolicy`, `UpdateNote`, `UpdateMinAge`, `UpdateGroup`)
+
+Four optional item metadata properties are read only by this extension and ignored by MSBuild, NuGet and the SDK. Each can be written as an XML attribute or as a child element on a `<PackageReference>` or `<PackageVersion>`:
+
+```xml
+<PackageReference Include="Serilog" Version="3.1.1"
+                  UpdatePolicy="Minor"
+                  UpdateMinAge="7"
+                  UpdateGroup="logging"
+                  UpdateNote="4.x migration tracked in #123" />
+
+<PackageVersion Include="Polly" Version="8.4.0">
+  <UpdatePolicy>None</UpdatePolicy>
+  <UpdateNote>Pinned for resilience audit</UpdateNote>
+</PackageVersion>
+```
+
+| Metadata       | Values                          | Effect                                                                                                                                                                          |
+| -------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UpdatePolicy` | `All`, `Minor`, `Patch`, `None` | Controls which newer versions are suggested as updates (`All` is the default). `None` hides update suggestions while still querying feeds so the Version selector stays intact. |
+| `UpdateNote`   | Free text                       | Shown in the row's pin indicator tooltip and in the details panel.                                                                                                              |
+| `UpdateMinAge` | Non-negative integer (days)     | Only suggests versions published at least that many days ago. Feeds without publish dates are treated as eligible.                                                              |
+| `UpdateGroup`  | Group name (case-insensitive)   | Groups related packages: adds **Update group** to the context menu and details panel, and warns when only part of a group is updated.                                           |
+
+Precedence is project `PackageReference` > central `PackageVersion` (`Directory.Packages.props`) > imported `Directory.Build.props` / `Directory.Build.targets`. When two elements in the same file disagree, the more restrictive `UpdatePolicy` (`None > Patch > Minor > All`) and the larger `UpdateMinAge` win. Invalid values or MSBuild expressions (`$(...)`) fall back to the default and log a warning. None of these metadata properties block manual version selection in the details panel.
+
 Selecting a package shows its details on the other side:
 
 | Control                     | Description                                                                                                                                                     |
@@ -71,6 +97,7 @@ The menu only has what applies to the package:
 | Item                                       | Shown for                                            | Description                                                                                                        |
 | ------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Update _package_ in _target_ from … to …   | An installed package with a newer version            | Moves the projects of the target to the newest version.                                                            |
+| Update group "_group_" (_n_ packages)      | A package in an `UpdateGroup` with updates available | Updates every outdated package in that group together.                                                             |
 | Remove _package_ from …                    | An installed package that is not added by the SDK    | Removes it from the projects of the target that have it.                                                           |
 | Show _version_ in File Explorer            | Each version that is restored                        | Shows the folder of that version, inside the global packages folder, in the file manager.                          |
 | Show All Package Versions in File Explorer | Every package                                        | Shows the folder of the package. A package that was never downloaded has none, and that is said in a notification. |

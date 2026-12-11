@@ -43,7 +43,8 @@ export const PlanWarningKinds = {
   rangeReplaced: "rangeReplaced",
   centralRemoved: "centralRemoved",
   removeItem: "removeItem",
-  frameworkMismatch: "frameworkMismatch"
+  frameworkMismatch: "frameworkMismatch",
+  partialGroupUpdate: "partialGroupUpdate"
 } as const;
 
 export type PlanWarningKind = (typeof PlanWarningKinds)[keyof typeof PlanWarningKinds];
@@ -101,6 +102,15 @@ export const VersionOriginKinds = {
 } as const;
 
 export type VersionOriginKind = (typeof VersionOriginKinds)[keyof typeof VersionOriginKinds];
+
+export const UpdatePolicies = {
+  all: "all",
+  minor: "minor",
+  patch: "patch",
+  none: "none"
+} as const;
+
+export type UpdatePolicy = (typeof UpdatePolicies)[keyof typeof UpdatePolicies];
 
 export const SolutionKinds = {
   sln: "sln",

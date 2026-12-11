@@ -31,6 +31,7 @@ The preview above shows the extension in VS Code; the screenshots below were tak
 - **Log.** What NuGet and the backend are doing, as it happens.
 - **Restore** with three engines: inside the backend, through MSBuild, or with `dotnet restore`.
 - **Central package management**, `Directory.Build.props`, version properties and `VersionOverride` are understood: a version is changed where it is declared.
+- **Update policies and metadata.** Control update suggestions per package with `UpdatePolicy` (`All | Minor | Patch | None`), `UpdateMinAge`, `UpdateGroup` and `UpdateNote` on `PackageReference` or `PackageVersion` (see [NuGet view](wiki/nuget-view.md)).
 - **Private feeds.** Credentials are asked for when a feed needs them and kept in the editor's secret storage, never in a `NuGet.config`.
 
 ## Requirements

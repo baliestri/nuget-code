@@ -44,13 +44,14 @@ var vulnerabilities = new VulnerabilityService(feeds, feedQuery, nugetLogger, vu
 var search = new PackageSearchService(feeds, feedQuery, nugetLogger);
 var details = new PackageDetailsService(feeds, feedQuery, nugetLogger, detailsCache, vulnerabilities);
 var versionsCache = new TimedCache<IReadOnlyList<NuGetVersion>>(TimeSpan.FromMinutes(2), TimeProvider.System);
-var updates = new PackageUpdatesService(feeds, feedQuery, nugetLogger, versionsCache);
+var publishedCache = new TimedCache<IReadOnlyList<TimedVersion>>(TimeSpan.FromMinutes(2), TimeProvider.System);
+var updates = new PackageUpdatesService(feeds, feedQuery, nugetLogger, versionsCache, publishedCache);
 
 var advisor = new PlanAdvisor(details);
 
 LifecycleMethods.Register(connection, sdk, log, feedOptions, options);
 ConfigurationMethods.Register(connection, settings, () => sessions.Current is not null);
-PackagesMethods.Register(connection, sessions, search, details, updates, vulnerabilities);
+PackagesMethods.Register(connection, sessions, search, details, updates, vulnerabilities, log);
 WorkspaceMethods.Register(connection, refresher, ResetFeeds);
 
 var credentials = new HostCredentialProvider((request, ct) => connection.RequestAsync(MethodNames.CREDENTIALS_REQUEST,
@@ -103,5 +104,6 @@ void ResetFeeds() {
   feeds.Reset();
   detailsCache.Clear();
   versionsCache.Clear();
+  publishedCache.Clear();
   vulnerabilityCache.Clear();
 }

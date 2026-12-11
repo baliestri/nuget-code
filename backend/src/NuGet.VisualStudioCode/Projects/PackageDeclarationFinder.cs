@@ -83,7 +83,11 @@ internal sealed class PackageDeclarationFinder(ProjectFileSet files) {
   }
 
   public IReadOnlyList<VersionSlot> FindVersions(string file, string elementName, string packageId,
-    string versionName) {
+    string versionName)
+    => FindMetadata(file, elementName, packageId, versionName);
+
+  public IReadOnlyList<VersionSlot> FindMetadata(string file, string elementName, string packageId,
+    string metadataName) {
     var text = files.Document(file)?.Text;
     if (text is null) {
       return [];
@@ -91,7 +95,7 @@ internal sealed class PackageDeclarationFinder(ProjectFileSet files) {
 
     var slots = new List<VersionSlot>();
     foreach (var element in FindItems(file, elementName, packageId)) {
-      var slot = Slot(file, text, element, versionName);
+      var slot = Slot(file, text, element, metadataName);
       if (slot is not null) {
         slots.Add(slot);
       }
@@ -100,14 +104,14 @@ internal sealed class PackageDeclarationFinder(ProjectFileSet files) {
     return slots;
   }
 
-  private static VersionSlot? Slot(string file, string text, XmlElementSpan element, string versionName) {
-    var attribute = element.Attribute(versionName);
+  private static VersionSlot? Slot(string file, string text, XmlElementSpan element, string metadataName) {
+    var attribute = element.Attribute(metadataName);
     if (attribute is not null) {
       return new VersionSlot(file, attribute.ValueStart, attribute.ValueLength, attribute.Value, attribute.NameStart);
     }
 
     foreach (var child in element.Children) {
-      if (!string.Equals(child.Name, versionName, StringComparison.Ordinal) ||
+      if (!string.Equals(child.Name, metadataName, StringComparison.Ordinal) ||
           child.SelfClosing) {
         continue;
       }

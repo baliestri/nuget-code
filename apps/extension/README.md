@@ -21,7 +21,7 @@ See what every project references, and act on it.
 
 A click applies the change and restores; nothing asks first. If the change reached further than you asked, because the version is shared by other projects, you are told afterwards.
 
-Versions are changed **where they are declared**: in the project, in `Directory.Packages.props` with central package management, in a `VersionOverride`, in a property, in an imported `.props` file.
+Versions are changed **where they are declared**: in the project, in `Directory.Packages.props` with central package management, in a `VersionOverride`, in a property, in an imported `.props` file. You can also control update suggestions per package using extension-only `UpdatePolicy`, `UpdateMinAge`, `UpdateGroup` and `UpdateNote` metadata.
 
 ## Sources
 

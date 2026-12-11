@@ -10,10 +10,20 @@ function row(...uses: Partial<PackageUse>[]): PackageRow {
   return {
     id: "Alpha",
     versions: [],
-    projects: uses.map((use) => ({ path: APP.path, name: "App", restored: true, implicit: false, ...use })),
+    projects: uses.map((use) => ({
+      path: APP.path,
+      name: "App",
+      restored: true,
+      implicit: false,
+      policy: "all",
+      minAge: 0,
+      ...use
+    })),
     implicit: false,
     restored: true,
-    hasUpdate: false
+    hasUpdate: false,
+    policy: "all",
+    minAge: 0
   };
 }
 

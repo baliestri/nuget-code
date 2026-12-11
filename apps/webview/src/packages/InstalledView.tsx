@@ -1,3 +1,4 @@
+import { UpdatePolicies } from "@nuget-code/protocol";
 import type { ReactNode } from "react";
 import { Placeholder } from "../app/Placeholder";
 import { Button } from "../ui/Button";
@@ -37,6 +38,31 @@ const resolvedOf = (row: PackageRow): string[] =>
 function reasonNotRestored(row: PackageRow): string {
   const projects = row.projects.filter((use) => !use.restored).map((use) => use.name);
   return `Not restored in ${projects.join(", ")}. Run Restore, or see the Log for why the last restore failed.`;
+}
+
+function policyHintOf(row: PackageRow): string | undefined {
+  const parts: string[] = [];
+  if (row.policy === UpdatePolicies.none) {
+    parts.push('Update suggestions are hidden (UpdatePolicy="None"). Manual updates still work.');
+  } else if (row.policy === UpdatePolicies.minor) {
+    parts.push('Only minor and patch updates are suggested (UpdatePolicy="Minor").');
+  } else if (row.policy === UpdatePolicies.patch) {
+    parts.push('Only patch updates are suggested (UpdatePolicy="Patch").');
+  }
+
+  if (row.minAge > 0) {
+    parts.push(`Minimum release age: ${row.minAge}d.`);
+  }
+
+  if (row.group !== undefined) {
+    parts.push(`Group: ${row.group}.`);
+  }
+
+  if (row.note !== undefined) {
+    parts.push(`Note: ${row.note}`);
+  }
+
+  return parts.length === 0 ? undefined : parts.join(" ");
 }
 
 /** The Installed list: the packages that have a newer version, to tick and update, then every package. */
@@ -90,6 +116,7 @@ export function InstalledView(props: InstalledViewProps): ReactNode {
               onSelect={() => props.onSelect(row.id)}
               onMenu={(at) => props.onMenu(row.id, at)}
               check={{ checked: checked.has(row.id), disabled: props.busy, onChange: (on) => toggle(row.id, on) }}
+              policyHint={policyHintOf(row)}
               shield={props.shieldOf(row.id, resolvedOf(row))}
             />
           ))}
@@ -107,6 +134,7 @@ export function InstalledView(props: InstalledViewProps): ReactNode {
             onSelect={() => props.onSelect(row.id)}
             onMenu={(at) => props.onMenu(row.id, at)}
             dimmed={row.implicit}
+            policyHint={policyHintOf(row)}
             warning={row.restored || row.implicit ? undefined : reasonNotRestored(row)}
             shield={props.shieldOf(row.id, resolvedOf(row))}
           />

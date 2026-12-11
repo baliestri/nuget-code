@@ -10,5 +10,9 @@ internal sealed record InstalledPackage(
   IReadOnlyList<string> Frameworks,
   bool Implicit,
   bool Restored,
-  VersionOrigin? Origin
+  VersionOrigin? Origin,
+  string? UpdatePolicy = null,
+  string? UpdateNote = null,
+  int? UpdateMinAge = null,
+  string? UpdateGroup = null
 );

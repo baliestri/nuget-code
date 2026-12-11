@@ -22,7 +22,16 @@ const FEEDS = [
 ];
 
 function use(name: string, extra: Partial<PackageUse> = {}): PackageUse {
-  return { path: `/work/${name}/${name}.csproj`, name, resolved: "1.0.0", restored: true, implicit: false, ...extra };
+  return {
+    path: `/work/${name}/${name}.csproj`,
+    name,
+    resolved: "1.0.0",
+    restored: true,
+    implicit: false,
+    policy: "all",
+    minAge: 0,
+    ...extra
+  };
 }
 
 function row(extra: Partial<PackageRow> = {}): PackageRow {
@@ -33,6 +42,8 @@ function row(extra: Partial<PackageRow> = {}): PackageRow {
     implicit: false,
     restored: true,
     hasUpdate: false,
+    policy: "all",
+    minAge: 0,
     ...extra
   };
 }
