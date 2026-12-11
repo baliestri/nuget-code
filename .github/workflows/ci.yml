@@ -27,10 +27,10 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      lint: ${{ github.event_name == 'workflow_call' || steps.filter.outputs.lint == 'true' }}
-      docs: ${{ github.event_name == 'workflow_call' || steps.filter.outputs.docs == 'true' }}
-      code: ${{ github.event_name == 'workflow_call' || steps.filter.outputs.code == 'true' }}
-      targets: ${{ github.event_name == 'workflow_call' || steps.filter.outputs.targets == 'true' }}
+      lint: ${{ (github.event_name != 'push' && github.event_name != 'pull_request') || steps.filter.outputs.lint == 'true' }}
+      docs: ${{ (github.event_name != 'push' && github.event_name != 'pull_request') || steps.filter.outputs.docs == 'true' }}
+      code: ${{ (github.event_name != 'push' && github.event_name != 'pull_request') || steps.filter.outputs.code == 'true' }}
+      targets: ${{ (github.event_name != 'push' && github.event_name != 'pull_request') || steps.filter.outputs.targets == 'true' }}
     steps:
       - uses: actions/checkout@v7
         if: ${{ github.event_name == 'push' }}
@@ -38,7 +38,7 @@ jobs:
           fetch-depth: 0
 
       - id: filter
-        if: ${{ github.event_name != 'workflow_call' }}
+        if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           base: ${{ github.ref_name }}
