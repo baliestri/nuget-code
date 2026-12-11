@@ -1,5 +1,44 @@
 # NuGet Manager for VSCode Changelog
 
+## [3.2.0](https://github.com/baliestri/nuget-code/compare/v3.1.1..v3.2.0) - 2026-12-11
+
+### ⛰️  Features
+
+- *(backend)* Support package update policies, cooldowns, and groups - ([d2f3d52](https://github.com/baliestri/nuget-code/commit/d2f3d52ae84b1f4f0de831bde38b48ab3e410b84))
+- *(console)* Honour update policies and min age in PMC cmdlets - ([d483e14](https://github.com/baliestri/nuget-code/commit/d483e1498af3cdb88bdff291fd56f6e10a28ae65))
+- *(docs)* Add 1280x640 social preview image for Open Graph metadata - ([e196204](https://github.com/baliestri/nuget-code/commit/e19620428d11991b2949e3266bd8dea744ce1209))
+- *(docs)* Add Astro documentation and landing website - ([f94f381](https://github.com/baliestri/nuget-code/commit/f94f38153834a6b7599c4077d224ad6460cf07e1))
+- *(extension)* Show operation progress and tooltip in status bar - ([84c4654](https://github.com/baliestri/nuget-code/commit/84c46543ad8f875d75bb165a3de010c343e86563))
+- *(extension)* Add OperationTracker for active backend operations - ([b784a66](https://github.com/baliestri/nuget-code/commit/b784a668e6bf65ca8a5a2b0fd8fe4962ab4972f3))
+- *(webview)* Surface update policies, notes, and group updates in UI - ([de553a1](https://github.com/baliestri/nuget-code/commit/de553a1b21c4b23d7adb757099bd81b2e8554c67))
+- Add package update policies, cooldowns, notes, and groups - ([9181c04](https://github.com/baliestri/nuget-code/commit/9181c042de452746307043776a4aaa36dbde2eb7))
+
+### 🐛 Bug Fixes
+
+- *(ci)* Skip paths-filter outside push and pull_request events - ([51a997d](https://github.com/baliestri/nuget-code/commit/51a997dc8a5a8f2e8f59311d6027687a0b60c304))
+- *(scripts,ci)* Support bracketed PackageVersion for PowerShell - ([e91ea99](https://github.com/baliestri/nuget-code/commit/e91ea99e6a4c146df3d2cb58813743249402ea87))
+
+### 🚜 Refactor
+
+- *(webview)* Drop inline operation bar superseded by status bar - ([6117ee6](https://github.com/baliestri/nuget-code/commit/6117ee62833c728f3444d401d38dafef9abe2682))
+
+### 📚 Documentation
+
+- *(contributing)* Describe path filtering in CI - ([d296c64](https://github.com/baliestri/nuget-code/commit/d296c6469c2bf267084587e959144727226f665b))
+- *(wiki)* Document status bar operation progress and cancel command - ([a99d194](https://github.com/baliestri/nuget-code/commit/a99d194666a75473a1e83ea39ff642c80b285776))
+- *(wiki)* Fix broken settings table in extension reference - ([e03384a](https://github.com/baliestri/nuget-code/commit/e03384a67b6a978597aeb8cacc67559b761fa26d))
+- Document package update policies, cooldowns, and groups - ([193a8a4](https://github.com/baliestri/nuget-code/commit/193a8a459e018d39bbe9a69cdf3cbfc15e64eac2))
+- Add animated preview GIF to READMEs and NuGet view guide - ([a2363a3](https://github.com/baliestri/nuget-code/commit/a2363a3b383e74ca1e486d32414d9de9c4211481))
+
+### ⚙️ Miscellaneous Tasks
+
+- *(backend)* Pin PowerShell deps with UpdatePolicy None - ([2313473](https://github.com/baliestri/nuget-code/commit/2313473f01cb51f1b66498f4b48774e126e0be3b))
+- *(docs)* Validate docs build in CI and deploy to GitHub Pages - ([b1ec096](https://github.com/baliestri/nuget-code/commit/b1ec0964c86e70786806b65639f988eded9a76a6))
+- *(extension)* Set extension homepage to docs website - ([480341a](https://github.com/baliestri/nuget-code/commit/480341a9b3b63727c1d60a924d2d85025a265057))
+- Normalize line endings to LF - ([64ff493](https://github.com/baliestri/nuget-code/commit/64ff4932418662b644a8d571d072227d380bbaf1))
+- Filter CI jobs by changed paths with dorny/paths-filter - ([a0188f3](https://github.com/baliestri/nuget-code/commit/a0188f35d89ff707f5ce4dfbd5908ada7a4939f6))
+- Normalize line endings and mark binary assets in .gitattributes - ([5eab82a](https://github.com/baliestri/nuget-code/commit/5eab82a7b15a7b9cf1fa94b9e2a300169e9d1d95))
+
 ## [3.1.1](https://github.com/baliestri/nuget-code/compare/v3.1.0..v3.1.1) - 2026-11-26
 
 ### 📚 Documentation
