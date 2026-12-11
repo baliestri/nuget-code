@@ -69,6 +69,10 @@ Each package carries:
 | `implicit`         | `true` for packages the SDK adds on its own                                    |
 | `restored`         | Whether a resolved version was found                                           |
 | `origin`           | Where the version is declared; absent for implicit packages                    |
+| `updatePolicy`     | Effective `UpdatePolicy` (`minor`, `patch`, `none`); absent when `all`         |
+| `updateNote`       | Effective `UpdateNote` text, when declared                                     |
+| `updateMinAge`     | Effective `UpdateMinAge` cooldown in days, when greater than 0                 |
+| `updateGroup`      | Effective `UpdateGroup` name, when declared                                    |
 
 `origin` carries `kind` and, when exactly one declaration was found, `file`, `line` and `column` (both starting at 1) of the version attribute or element:
 
@@ -95,7 +99,7 @@ Each project also carries `transitive[]`: the packages it has without referencin
 
 ### `packages/updates`
 
-For each installed package that is not implicit, `packages[]` carries `id` and `versions[]`: the newest version on each feed that has the package, as `feed` and `version`. The client compares them with what is installed. A package no feed knows has an empty `versions`.
+For each installed package that is not implicit, `packages[]` carries `id`, `versions[]` (the newest version on each feed that has the package, as `feed` and `version`, including for `UpdatePolicy="None"` packages), and optionally `lines[]` when any project declares `UpdatePolicy` (`minor`/`patch`) or `UpdateMinAge > 0`. Each `lines[]` entry carries `feed`, `line` (`*`, `<major>`, or `<major>.<minor>`), `version`, and optionally `minAge` (days). The client compares them with what is installed. A package no feed knows has an empty `versions`.
 
 With `transitive: true` the answer is about the transitive packages of the solution instead, and not about the referenced ones. They are asked for apart because they are many.
 
@@ -176,17 +180,18 @@ A machine-wide file is never written. The one change accepted for a feed declare
 
 `warnings[]` describe consequences the user may not expect. None of them stops the change. Each carries `kind`, `packageId`, and, depending on the kind, `file`, `projects[]`, `packages[]` and `detail`:
 
-| `kind`              | Meaning                                                                                                                                | Extra fields                                                           |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `centralShared`     | The edit is in `Directory.Packages.props` and changes the version for other projects too.                                              | `file`, `projects` that use the central version                        |
-| `importedShared`    | The edit is in a `Directory.Build.props` or `Directory.Build.targets`.                                                                 | `file`, `projects` below that file                                     |
-| `propertyShared`    | The version comes from a property that other packages also use.                                                                        | `file`, `packages` using the property, `detail` with the property name |
-| `literalWrite`      | The version was an expression that could not be traced to one editable property, so the expression is replaced by the literal version. | `file`, `detail` with the expression                                   |
-| `rangeReplaced`     | The declared value was a range or a floating version and is replaced by one version.                                                   | `file`, `detail` with the old value                                    |
-| `downgrade`         | The new version is lower than the declared one.                                                                                        | `file`, `detail` with the old version                                  |
-| `centralRemoved`    | Removing the last reference also removes the `PackageVersion` from `Directory.Packages.props`.                                         | `file`                                                                 |
-| `removeItem`        | The package is declared in an imported file, so the project opts out with `<PackageReference Remove="..." />` instead.                 | `file`                                                                 |
-| `frameworkMismatch` | The package version lists no framework compatible with one of the project's target frameworks.                                         | `projects`, `detail` with the frameworks                               |
+| `kind`               | Meaning                                                                                                                                | Extra fields                                                           |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `centralShared`      | The edit is in `Directory.Packages.props` and changes the version for other projects too.                                              | `file`, `projects` that use the central version                        |
+| `importedShared`     | The edit is in a `Directory.Build.props` or `Directory.Build.targets`.                                                                 | `file`, `projects` below that file                                     |
+| `propertyShared`     | The version comes from a property that other packages also use.                                                                        | `file`, `packages` using the property, `detail` with the property name |
+| `literalWrite`       | The version was an expression that could not be traced to one editable property, so the expression is replaced by the literal version. | `file`, `detail` with the expression                                   |
+| `rangeReplaced`      | The declared value was a range or a floating version and is replaced by one version.                                                   | `file`, `detail` with the old value                                    |
+| `downgrade`          | The new version is lower than the declared one.                                                                                        | `file`, `detail` with the old version                                  |
+| `centralRemoved`     | Removing the last reference also removes the `PackageVersion` from `Directory.Packages.props`.                                         | `file`                                                                 |
+| `removeItem`         | The package is declared in an imported file, so the project opts out with `<PackageReference Remove="..." />` instead.                 | `file`                                                                 |
+| `frameworkMismatch`  | The package version lists no framework compatible with one of the project's target frameworks.                                         | `projects`, `detail` with the frameworks                               |
+| `partialGroupUpdate` | An updated package belongs to an `UpdateGroup`, but other packages of that group in the same project are not part of the update.       | `projects`, `packages` left out, `detail` with the group name          |
 
 `frameworkMismatch` needs the feed. When no feed answers, the warning is simply absent.
 
