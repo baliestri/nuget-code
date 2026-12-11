@@ -33,6 +33,7 @@ namespace NuGet.VisualStudioCode.Protocol;
 [JsonSerializable(typeof(ConfigurationParams))]
 [JsonSerializable(typeof(PackagesUpdatesParams))]
 [JsonSerializable(typeof(PackagesUpdatesResult))]
+[JsonSerializable(typeof(LineVersion))]
 [JsonSerializable(typeof(ProgressParams))]
 [JsonSerializable(typeof(PackagesSearchParams))]
 [JsonSerializable(typeof(PackagesSearchResult))]

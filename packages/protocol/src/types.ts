@@ -17,6 +17,7 @@ import type {
   RestoreState,
   SolutionKind,
   SourceProperty,
+  UpdatePolicy,
   VersionOriginKind
 } from "./constants";
 
@@ -97,6 +98,10 @@ export interface InstalledPackage {
   implicit: boolean;
   restored: boolean;
   origin?: VersionOrigin;
+  updatePolicy?: UpdatePolicy;
+  updateNote?: string;
+  updateMinAge?: number;
+  updateGroup?: string;
 }
 
 /** A package a project has without referencing it. */
@@ -132,9 +137,17 @@ export interface FeedVersion {
   version: string;
 }
 
+export interface LineVersion {
+  feed: string;
+  line: string;
+  version: string;
+  minAge?: number;
+}
+
 export interface PackageLatest {
   id: string;
   versions: readonly FeedVersion[];
+  lines?: readonly LineVersion[];
 }
 
 export interface PackagesUpdatesParams {

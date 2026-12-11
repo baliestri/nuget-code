@@ -3,4 +3,8 @@
 
 namespace NuGet.VisualStudioCode.Protocol;
 
-internal sealed record PackageLatest(string Id, IReadOnlyList<FeedVersion> Versions);
+internal sealed record PackageLatest(
+  string Id,
+  IReadOnlyList<FeedVersion> Versions,
+  IReadOnlyList<LineVersion>? Lines = null
+);
