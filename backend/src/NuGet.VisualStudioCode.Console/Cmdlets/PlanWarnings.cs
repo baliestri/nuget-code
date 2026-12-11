@@ -29,6 +29,8 @@ internal static class PlanWarnings {
       "removeItem" => $"{id}: it is declared in an imported file, so {file} opts out of it instead.",
       "frameworkMismatch" =>
         $"{id}: this version lists no framework compatible with {warning.Detail ?? "the target framework"} of {projects}.",
+      "partialGroupUpdate" =>
+        $"{id}: belongs to update group '{detail}', but {Listed(Wire.OrEmpty(warning.Packages))} {(Wire.OrEmpty(warning.Packages).Count == 1 ? "is" : "are")} not part of this update.",
       var _ => warning.Detail is null ? $"{id}: {warning.Kind}." : $"{id}: {warning.Kind} ({warning.Detail})."
     };
   }
