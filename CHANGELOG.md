@@ -1,5 +1,20 @@
 # NuGet Manager for VSCode Changelog
 
+## [3.2.1](https://github.com/baliestri/nuget-code/compare/v3.2.0..v3.2.1) - 2026-12-18
+
+### ⛰️  Features
+
+- *(protocol)* Add solution/current method and improve solution refresh - ([fc64070](https://github.com/baliestri/nuget-code/commit/fc640708416a4b9519b6a51b32989265949b1cee))
+
+### 🐛 Bug Fixes
+
+- *(backend)* Use project file name instead of PackageSpec name - ([cdefffe](https://github.com/baliestri/nuget-code/commit/cdefffe25f52aabaf336803671581511e10aa885))
+- *(extension)* Sync active solution and project list on file changes - ([e306c38](https://github.com/baliestri/nuget-code/commit/e306c3891f343b827e9bc79063c5cf5f331ef5f4))
+
+### ⚙️ Miscellaneous Tasks
+
+- *(build)* Bump .NET SDK to 10.0.405 and add mise.toml - ([6d8f639](https://github.com/baliestri/nuget-code/commit/6d8f63934050454e166eb8e6340299adb4f7e466))
+
 ## [3.2.0](https://github.com/baliestri/nuget-code/compare/v3.1.1..v3.2.0) - 2026-12-11
 
 ### ⛰️  Features
