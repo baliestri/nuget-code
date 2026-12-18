@@ -28,8 +28,9 @@ internal static class EvaluatedProjectBuilder {
       ))
       .OrderBy(package => package.Id, StringComparer.OrdinalIgnoreCase)
       .ToList();
-    var info = new ProjectInfo(spec.Name, metadata.ProjectPath, frameworks, metadata.CentralPackageVersionsEnabled,
-      null);
+    var name = Path.GetFileNameWithoutExtension(metadata.ProjectPath);
+    var info = new ProjectInfo(string.IsNullOrEmpty(name) ? spec.Name : name, metadata.ProjectPath, frameworks,
+      metadata.CentralPackageVersionsEnabled, null);
     return new EvaluatedProject(info, packages, Path.Combine(metadata.OutputPath, ASSETS_FILE), graph);
   }
 

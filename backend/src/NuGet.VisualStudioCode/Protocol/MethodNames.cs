@@ -9,6 +9,7 @@ internal static class MethodNames {
 
   public const string SOLUTION_OPEN = "solution/open";
   public const string SOLUTION_CLOSE = "solution/close";
+  public const string SOLUTION_CURRENT = "solution/current";
 
   public const string SOLUTION_DID_CHANGE = "solution/didChange";
 

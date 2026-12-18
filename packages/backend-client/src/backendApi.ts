@@ -143,6 +143,10 @@ export class BackendApi {
     return this.request(Methods.solutionOpen, params, token);
   }
 
+  currentSolution(token?: CancellationToken): Promise<SolutionOpenResult> {
+    return this.request(Methods.solutionCurrent, {}, token);
+  }
+
   async closeSolution(token?: CancellationToken): Promise<void> {
     await this.request(Methods.solutionClose, {}, token);
   }

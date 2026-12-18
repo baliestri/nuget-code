@@ -1,0 +1,4 @@
+[tools]
+dotnet = "lts"
+node = "lts"
+pnpm = "latest"

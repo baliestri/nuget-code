@@ -38,6 +38,7 @@ export class BackendSession {
   readonly client: BackendClient;
 
   private readonly changed = new Emitter<void>();
+  private readonly subscriptions: Disposable[] = [];
   private settings: Settings;
   private target: SolutionTarget | undefined;
   private solutionState: SolutionState = { kind: "none" };
@@ -51,7 +52,10 @@ export class BackendSession {
       cwd: options.cwd,
       onStarted: (api) => this.onStarted(api)
     });
-    this.client.onDidChangeState(() => this.changed.fire());
+    this.subscriptions.push(
+      this.client.onDidChangeState(() => this.changed.fire()),
+      this.client.api.onSolutionDidChange(() => void this.refreshOpenedSolution())
+    );
   }
 
   get api(): BackendApi {
@@ -163,7 +167,27 @@ export class BackendSession {
   }
 
   dispose(): Promise<void> {
+    for (const subscription of this.subscriptions) {
+      subscription.dispose();
+    }
     return this.client.dispose();
+  }
+
+  private async refreshOpenedSolution(): Promise<void> {
+    const target = this.target;
+    if (target === undefined || this.client.state !== "ready") {
+      return;
+    }
+
+    try {
+      const current = await this.api.currentSolution();
+      if (this.target === target && this.solutionState.kind === "open") {
+        this.openResult = current;
+        this.changed.fire();
+      }
+    } catch {
+      // Best-effort refresh; if the backend restarted or closed the solution, state will catch up.
+    }
   }
 
   private async onStarted(api: BackendApi): Promise<void> {

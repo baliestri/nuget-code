@@ -23,10 +23,11 @@ internal static class SolutionReader {
       throw Unreadable(path, "The file does not exist.");
     }
 
-    var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
-    var extension = Path.GetExtension(path);
+    var fullPath = Path.GetFullPath(path);
+    var directory = Path.GetDirectoryName(fullPath)!;
+    var extension = Path.GetExtension(fullPath);
     if (HasExtension(extension, ".slnf")) {
-      return await ReadFilterAsync(path, directory, ct).ConfigureAwait(false);
+      return await ReadFilterAsync(fullPath, directory, ct).ConfigureAwait(false);
     }
 
     SolutionKind kind;
@@ -37,12 +38,12 @@ internal static class SolutionReader {
       kind = SolutionKind.Slnx;
     }
     else {
-      throw Unreadable(path, "The file is not a .sln, .slnx or .slnf.");
+      throw Unreadable(fullPath, "The file is not a .sln, .slnx or .slnf.");
     }
 
-    var relative = await ReadProjectsAsync(path, ct).ConfigureAwait(false);
+    var relative = await ReadProjectsAsync(fullPath, ct).ConfigureAwait(false);
     return new SolutionDescriptor(
-      path,
+      fullPath,
       directory,
       kind,
       Normalize(relative.Select(project => Resolve(directory, project)))

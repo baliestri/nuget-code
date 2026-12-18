@@ -179,11 +179,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<Extens
       }
     }),
     vscode.commands.registerCommand(Commands.selectSolution, () => selector.pick()),
-    // A solution file that appears when none was open may now be the only choice.
+    // A solution or project file that appears or disappears may open, close, or update the active solution.
     selector.onDidChangeCandidates(() => {
-      if (session.state === "ready" && session.solution.kind === "none") {
-        void selector.selectAutomatically();
-      }
+      void selector.syncCandidates();
     }),
     vscode.commands.registerCommand(Commands.restore, () => restoreCommand(session, log, tracker)),
     vscode.commands.registerCommand(Commands.cancelOperation, () => cancelOperationCommand(session, log, tracker)),
