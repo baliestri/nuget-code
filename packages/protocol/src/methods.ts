@@ -8,6 +8,7 @@ export const Methods = {
 
   solutionOpen: "solution/open",
   solutionClose: "solution/close",
+  solutionCurrent: "solution/current",
   solutionDidChange: "solution/didChange",
 
   packagesInstalled: "packages/installed",

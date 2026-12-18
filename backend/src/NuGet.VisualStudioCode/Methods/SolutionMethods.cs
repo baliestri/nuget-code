@@ -36,6 +36,13 @@ internal static class SolutionMethods {
         sessions.Close();
         return Task.FromResult(Done);
       });
+    connection.OnRequest(MethodNames.SOLUTION_CURRENT, ProtocolJsonContext.Default.Empty,
+      ProtocolJsonContext.Default.SolutionOpenResult, (_, _) =>
+      {
+        var session = sessions.Require();
+        return Task.FromResult(new SolutionOpenResult(session.Solution.Path, KindName(session.Solution.Kind),
+          session.Projects.Select(model => model.Info).ToList()));
+      });
   }
 
   private static string KindName(SolutionKind kind)

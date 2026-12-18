@@ -185,7 +185,9 @@ internal sealed class SessionRefresher : IDisposable {
     var models = await _evaluator.EvaluateAsync(solution, ct).ConfigureAwait(false);
     ct.ThrowIfCancellationRequested();
     return _sessions.TryReplace(session, new Session(solution, models))
-      ? models.Select(model => model.Info.Path).ToList()
+      ? models.Select(model => model.Info.Path)
+        .Union(session.Projects.Select(model => model.Info.Path), PathComparer)
+        .ToList()
       : [];
   }
 

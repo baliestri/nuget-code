@@ -92,4 +92,22 @@ describe("solution", () => {
 
     expect(opened.projects.map((item) => item.name)).toEqual(["App"]);
   });
+
+  it("currentSolution reflects projects added and removed in the solution file", async () => {
+    workspace = new TestWorkspace();
+    workspace.writeProject("App");
+    const lib = workspace.writeProject("Lib");
+    const solution = workspace.writeSolution("Sample", "App");
+    backend = await startBackend(workspace);
+    await backend.api.openSolution({ path: solution });
+    const change = next<SolutionDidChangeParams>((listener) => backend.api.onSolutionDidChange(listener));
+
+    workspace.writeSolution("Sample", "Lib");
+    await backend.api.didChangeFiles({ paths: [solution] });
+    await change;
+    const current = await backend.api.currentSolution();
+
+    expect(current.projects.map((item) => item.path.toLowerCase())).toEqual([lib.toLowerCase()]);
+    expect(current.projects.map((item) => item.name)).toEqual(["Lib"]);
+  });
 });
