@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import * as vscode from "vscode";
 import type { BackendSession } from "./backendSession";
 import type { LogChannel } from "./logChannel";
@@ -10,7 +11,8 @@ const PROJECTS = "**/*.{csproj,fsproj,vbproj}";
 
 /** Finds the solutions of the workspace and opens one: on its own when there is no doubt, else when asked. */
 export class SolutionSelector implements vscode.Disposable {
-  private readonly watcher = vscode.workspace.createFileSystemWatcher(SOLUTIONS, false, true, false);
+  private readonly solutionWatcher = vscode.workspace.createFileSystemWatcher(SOLUTIONS, false, true, false);
+  private readonly projectWatcher = vscode.workspace.createFileSystemWatcher(PROJECTS, false, true, false);
 
   constructor(
     private readonly session: BackendSession,
@@ -19,7 +21,8 @@ export class SolutionSelector implements vscode.Disposable {
   ) {}
 
   dispose(): void {
-    this.watcher.dispose();
+    this.solutionWatcher.dispose();
+    this.projectWatcher.dispose();
   }
 
   /** The candidates as they are now. `files.exclude` is honoured by the search. */
@@ -85,9 +88,50 @@ export class SolutionSelector implements vscode.Disposable {
     }
   }
 
-  /** Calls the listener when a solution file appears in or disappears from the workspace. */
+  /** Calls the listener when a solution or project file appears in or disappears from the workspace. */
   onDidChangeCandidates(listener: () => void): vscode.Disposable {
-    return vscode.Disposable.from(this.watcher.onDidCreate(listener), this.watcher.onDidDelete(listener));
+    return vscode.Disposable.from(
+      this.solutionWatcher.onDidCreate(listener),
+      this.solutionWatcher.onDidDelete(listener),
+      this.projectWatcher.onDidCreate(listener),
+      this.projectWatcher.onDidDelete(listener)
+    );
+  }
+
+  /** Keeps the open solution in sync when solution or project files are created or deleted. */
+  async syncCandidates(): Promise<void> {
+    if (this.session.state !== "ready") {
+      return;
+    }
+
+    if (this.session.solution.kind === "none") {
+      await this.selectAutomatically();
+      return;
+    }
+
+    const target = this.session.currentTarget;
+    if (this.session.solution.kind !== "open" || target === undefined) {
+      return;
+    }
+
+    if (target.projects !== undefined) {
+      const candidates = await this.find();
+      const implicit = candidates.find(
+        (candidate) => candidate.kind === "implicit" && samePath(candidate.path, target.path, process.platform)
+      );
+      if (implicit === undefined) {
+        await this.session.closeSolution();
+      } else if (!sameProjectList(implicit.projects ?? [], target.projects, process.platform)) {
+        await this.open(implicit);
+      }
+
+      return;
+    }
+
+    if (!existsSync(target.path)) {
+      await this.session.closeSolution();
+      await this.selectAutomatically();
+    }
   }
 
   private async open(candidate: SolutionCandidate): Promise<void> {
@@ -105,4 +149,16 @@ export class SolutionSelector implements vscode.Disposable {
       }
     }
   }
+}
+
+function sameProjectList(left: readonly string[], right: readonly string[], platform: NodeJS.Platform): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+
+  const normalize = (items: readonly string[]): string[] =>
+    items.map((item) => (platform === "win32" ? item.toLowerCase() : item)).toSorted();
+  const a = normalize(left);
+  const b = normalize(right);
+  return a.every((item, index) => item === b[index]);
 }
