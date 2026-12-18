@@ -72,4 +72,24 @@ describe("solution", () => {
     expect(received.projects.map((item) => item.toLowerCase())).toEqual([app.toLowerCase()]);
     expect(installed.projects[0]?.packages.some((item) => item.id === "Alpha")).toBe(true);
   });
+
+  it("uses the project file name even when AssemblyName is customized", async () => {
+    workspace = new TestWorkspace();
+    workspace.writeFile(
+      "App/App.csproj",
+      `<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Custom.Final.Assembly</AssemblyName>
+  </PropertyGroup>
+</Project>
+`
+    );
+    const solution = workspace.writeSolution("Sample", "App");
+    backend = await startBackend(workspace);
+
+    const opened = await backend.api.openSolution({ path: solution });
+
+    expect(opened.projects.map((item) => item.name)).toEqual(["App"]);
+  });
 });
