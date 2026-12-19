@@ -5,7 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.350" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.355" />
     <PackageVersion Include="Microsoft.VisualStudio.SolutionPersistence" Version="1.0.52" />
     <PackageVersion Include="NuGet.Commands" Version="8.0.1" />
     <PackageVersion Include="NuGet.Credentials" Version="8.0.1" />
@@ -17,7 +17,7 @@
       <UpdatePolicy>None</UpdatePolicy>
       <UpdateNote>Pinned for compatibility</UpdateNote>
     </PackageVersion>
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="[10.0.15]">
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="[10.0.16]">
       <UpdatePolicy>None</UpdatePolicy>
       <UpdateNote>Pinned since System.Management.Automation is pinned</UpdateNote>
     </PackageVersion>
