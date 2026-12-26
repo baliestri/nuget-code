@@ -12,7 +12,7 @@
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.5.0",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.5.0",
+    "astro": "^7.5.2",
     "tailwindcss": "^4.3.5"
   }
 }
